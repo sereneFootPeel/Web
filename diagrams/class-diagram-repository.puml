@@ -1,0 +1,197 @@
+@startuml
+
+interface CommentRepository {
+	{method}  {abstract} +countByContentId ( contentId : Long ) : long
+	{method}  {abstract} +countByCreatedAtAfter ( dateTime : LocalDateTime ) : long
+	{method}  {abstract} +countByUserId ( userId : Long ) : long
+	{method}  {abstract} +findByContentIdOrderByCreatedAtDesc ( contentId : Long ) : List
+	{method}  {abstract} +findByContentIdWithUser ( contentId : Long ) : List
+	{method}  {abstract} +findBySchoolIdsOrderByCreatedAtDesc ( schoolIds : List ) : List
+	{method}  {abstract} +findByUserIdWithContent ( userId : Long ) : List
+	{method}  {abstract} +findTop10ByOrderByCreatedAtDesc () : List
+	{method}  {abstract} +updateLikeCount ( id : Long , delta : int ) : void
+}
+
+
+interface ContentRepository {
+	{method}  {abstract} +countByCreatedAtAfter ( dateTime : LocalDateTime ) : long
+	{method}  {abstract} +countBySchoolIds ( schoolIds : List ) : long
+	{method}  {abstract} +countByUserId ( userId : Long ) : long
+	{method}  {abstract} +deleteAllContents () : void
+	{method}  {abstract} +deleteByIdWithoutVersion ( id : Long ) : void
+	{method}  {abstract} +findAllBySchoolIdWithPhilosopher ( schoolId : Long ) : List
+	{method}  {abstract} +findAllWithPhilosopher () : List
+	{method}  {abstract} +findAllWithPriorityPaged ( pageable : Pageable ) : Page
+	{method}  {abstract} +findByContentContainingIgnoreCase ( content : String ) : List
+	{method}  {abstract} +findByIdWithPhilosopher ( id : Long ) : Optional
+	{method}  {abstract} +findByIdWithPhilosopherAndSchool ( id : Long ) : Optional
+	{method}  {abstract} +findByLockedByUserId ( userId : Long ) : List
+	{method}  {abstract} +findByPhilosopherAndSchoolAll ( philosopherId : Long , schoolId : Long ) : List
+	{method}  {abstract} +findByPhilosopherAndSchoolWithPriority ( philosopherId : Long , schoolId : Long ) : List
+	{method}  {abstract} +findByPhilosopherAndSchoolWithUserPriority ( philosopherId : Long , schoolId : Long ) : List
+	{method}  {abstract} +findByPhilosopherId ( philosopherId : Long ) : List
+	{method}  {abstract} +findByPhilosopherIdWithPriorityPaged ( philosopherId : Long , pageable : Pageable ) : Page
+	{method}  {abstract} +findByPhilosopherIdWithSchool ( philosopherId : Long ) : List
+	{method}  {abstract} +findByPhilosopherSchoolsId ( schoolId : Long ) : List
+	{method}  {abstract} +findBySchoolIdDirect ( schoolId : Long ) : List
+	{method}  {abstract} +findBySchoolIdsAdminOnly ( schoolIds : List ) : List
+	{method}  {abstract} +findBySchoolIdsAdminOnlyPaged ( schoolIds : List , pageable : Pageable ) : Page
+	{method}  {abstract} +findBySchoolIdsDirect ( schoolIds : List ) : List
+	{method}  {abstract} +findBySchoolIdsWithLikedAuthors ( schoolIds : List , currentUserId : Long ) : List
+	{method}  {abstract} +findByUserId ( userId : Long ) : List
+	{method}  {abstract} +findByUserId ( userId : Long , pageable : Pageable ) : Page
+	{method}  {abstract} +findContentsBySchoolIds ( schoolIds : List ) : List
+	{method}  {abstract} +findTop10ByOrderByCreatedAtDesc () : List
+	{method}  {abstract} +searchByContentOrContentEnOrTitle ( query : String ) : List
+	{method}  {abstract} +searchByContentOrContentEnOrTitleNormalized ( query : String , normalizedQuery : String , subsequencePattern : String , enableSubsequence : boolean ) : List
+	{method}  {abstract} +updateLikeCount ( id : Long , delta : int ) : void
+}
+
+
+interface ContentTranslationRepository {
+	{method}  {abstract} +deleteByContentId ( contentId : Long ) : void
+	{method}  {abstract} +deleteByContentIdAndLanguageCode ( contentId : Long , languageCode : String ) : void
+	{method}  {abstract} +existsByContentIdAndLanguageCode ( contentId : Long , languageCode : String ) : boolean
+	{method}  {abstract} +findByContentIdAndLanguageCode ( contentId : Long , languageCode : String ) : Optional
+	{method}  {abstract} +findByContentIdInAndLanguageCode ( contentIds : List , languageCode : String ) : List
+	{method}  {abstract} +findByLanguageCode ( languageCode : String ) : List
+	{method}  {abstract} +findContentsBySchoolIdWithTranslation ( schoolId : Long , languageCode : String ) : List
+	{method}  {abstract} +findContentsBySchoolIdsWithTranslation ( schoolIds : List , languageCode : String ) : List
+	{method}  {abstract} +findContentsWithTranslation ( languageCode : String ) : List
+}
+
+
+interface ForumCategoryRepository {
+	{method}  {abstract} +findAllByOrderBySortOrderAscIdAsc () : List
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+}
+
+
+interface ForumReplyRepository {
+	{method}  {abstract} +findAllForExport () : List
+	{method}  {abstract} +findByParentId ( parentId : Long ) : List
+	{method}  {abstract} +findByThreadId ( threadId : Long ) : List
+	{method}  {abstract} +findLatestCreatedAt ( threadId : Long ) : LocalDateTime
+	{method}  {abstract} +findWithThread ( id : Long ) : Optional
+}
+
+
+interface ForumThreadRepository {
+	{method}  {abstract} +adjustActivity ( id : Long , delta : int , activityAt : LocalDateTime ) : int
+	{method}  {abstract} +findAllForExport () : List
+	{method}  {abstract} +findDetailedById ( id : Long ) : Optional
+	{method}  {abstract} +findPage ( categoryId : Long , pageable : Pageable ) : Page
+	{method}  {abstract} +incrementViewCount ( id : Long ) : int
+	{method}  {abstract} +searchByKeyword ( keyword : String ) : List
+}
+
+
+interface LikeRepository {
+	{method}  {abstract} +countByEntityTypeAndEntityId ( entityType : EntityType , entityId : Long ) : long
+	{method}  {abstract} +countByUser ( user : User ) : long
+	{method}  {abstract} +deleteByUserAndEntityTypeAndEntityId ( user : User , entityType : EntityType , entityId : Long ) : void
+	{method}  {abstract} +existsByUserAndEntityTypeAndEntityId ( user : User , entityType : EntityType , entityId : Long ) : boolean
+	{method}  {abstract} +findByUserAndEntityTypeAndEntityId ( user : User , entityType : EntityType , entityId : Long ) : Optional
+	{method}  {abstract} +findByUserAndEntityTypeOrderByCreatedAtDesc ( user : User , entityType : EntityType ) : List
+	{method}  {abstract} +findByUserId ( userId : Long ) : List
+	{method}  {abstract} +findByUserOrderByCreatedAtDesc ( user : User ) : List
+	{method}  {abstract} +findEntityIdsByUserAndEntityType ( user : User , entityType : EntityType ) : List
+	{method}  {abstract} +findMostLikedEntities ( limit : int ) : List
+	{method}  {abstract} +findMostLikedEntitiesByType ( entityType : String , limit : int ) : List
+	{method}  {abstract} +findUsersByEntityTypeAndEntityId ( entityType : EntityType , entityId : Long ) : List
+}
+
+
+interface PhilosopherRepository {
+	{method}  {abstract} +countByCreatedAtAfter ( dateTime : LocalDateTime ) : long
+	{method}  {abstract} +countBySchoolIds ( schoolIds : List ) : long
+	{method}  {abstract} +findByName ( name : String ) : Optional
+	{method}  {abstract} +findByNameContainingIgnoreCase ( name : String ) : List
+	{method}  {abstract} +findBySchoolId ( schoolId : Long ) : List
+	{method}  {abstract} +findBySchoolIds ( schoolIds : List ) : List
+	{method}  {abstract} +findBySchoolsContaining ( school : School ) : List
+	{method}  {abstract} +findBySchoolsIdIn ( schoolIds : List ) : List
+	{method}  {abstract} +findByUserId ( userId : Long ) : List
+	{method}  {abstract} +findTop10ByOrderByCreatedAtDesc () : List
+	{method}  {abstract} +searchByNameOrNameEn ( query : String , normalizedQuery : String , subsequencePattern : String , enableSubsequence : boolean ) : List
+	{method}  {abstract} +searchByNameOrNameEnSimple ( query : String ) : List
+	{method}  {abstract} +updateLikeCount ( id : Long , delta : int ) : void
+}
+
+
+interface PhilosopherTranslationRepository {
+	{method}  {abstract} +deleteByPhilosopherId ( philosopherId : Long ) : void
+	{method}  {abstract} +deleteByPhilosopherIdAndLanguageCode ( philosopherId : Long , languageCode : String ) : void
+	{method}  {abstract} +existsByPhilosopherIdAndLanguageCode ( philosopherId : Long , languageCode : String ) : boolean
+	{method}  {abstract} +findByLanguageCode ( languageCode : String ) : List
+	{method}  {abstract} +findByPhilosopherIdAndLanguageCode ( philosopherId : Long , languageCode : String ) : Optional
+	{method}  {abstract} +findByPhilosopherIdInAndLanguageCode ( philosopherIds : List , languageCode : String ) : List
+	{method}  {abstract} +findPhilosophersWithTranslation ( languageCode : String ) : List
+}
+
+
+interface SchoolRepository {
+	{method}  {abstract} +countByCreatedAtAfter ( dateTime : LocalDateTime ) : long
+	{method}  {abstract} +existsByName ( name : String ) : boolean
+	{method}  {abstract} +existsByParentId ( parentId : Long ) : boolean
+	{method}  {abstract} +findByName ( name : String ) : Optional
+	{method}  {abstract} +findByNameContainingIgnoreCase ( name : String ) : List
+	{method}  {abstract} +findByParentId ( parentId : Long ) : List
+	{method}  {abstract} +findByParentIsNull () : List
+	{method}  {abstract} +findByParentIsNullOrderByName () : List
+	{method}  {abstract} +findParentIdsHavingChildren ( parentIds : List ) : List
+	{method}  {abstract} +findTop10ByOrderByCreatedAtDesc () : List
+	{method}  {abstract} +searchByNameOrNameEn ( query : String ) : List
+	{method}  {abstract} +searchByNameOrNameEnNormalized ( query : String , normalizedQuery : String , subsequencePattern : String , enableSubsequence : boolean ) : List
+	{method}  {abstract} +updateLikeCount ( id : Long , delta : int ) : void
+}
+
+
+interface SchoolTranslationRepository {
+	{method}  {abstract} +deleteBySchoolId ( schoolId : Long ) : void
+	{method}  {abstract} +deleteBySchoolIdAndLanguageCode ( schoolId : Long , languageCode : String ) : void
+	{method}  {abstract} +existsBySchoolIdAndLanguageCode ( schoolId : Long , languageCode : String ) : boolean
+	{method}  {abstract} +findByLanguageCode ( languageCode : String ) : List
+	{method}  {abstract} +findBySchoolIdAndLanguageCode ( schoolId : Long , languageCode : String ) : Optional
+	{method}  {abstract} +findBySchoolIdInAndLanguageCode ( schoolIds : List , languageCode : String ) : List
+	{method}  {abstract} +findSchoolsWithTranslation ( languageCode : String ) : List
+}
+
+
+interface UserContentEditRepository {
+	{method}  {abstract} +countByStatus ( status : EditStatus ) : long
+	{method}  {abstract} +countByUserId ( userId : Long ) : long
+	{method}  {abstract} +deleteByOriginalContentId ( originalContentId : Long ) : void
+	{method}  {abstract} +deleteByPhilosopherId ( philosopherId : Long ) : void
+	{method}  {abstract} +findByOriginalContentIdOrderByUpdatedAtDesc ( originalContentId : Long ) : List
+	{method}  {abstract} +findByPhilosopherId ( philosopherId : Long ) : List
+	{method}  {abstract} +findByPhilosopherIdAndSchoolId ( philosopherId : Long , schoolId : Long ) : List
+	{method}  {abstract} +findByUserId ( userId : Long ) : List
+	{method}  {abstract} +findByUserIdAndOriginalContentId ( userId : Long , contentId : Long ) : List
+	{method}  {abstract} +findByUserIdOrderByUpdatedAtDesc ( userId : Long , pageable : Pageable ) : Page
+	{method}  {abstract} +findLatestByOriginalContentId ( contentId : Long , pageable : Pageable ) : List
+}
+
+
+interface UserRepository {
+	{method}  {abstract} +countByCreatedAtAfter ( dateTime : LocalDateTime ) : long
+	{method}  {abstract} +existsByEmail ( email : String ) : boolean
+	{method}  {abstract} +existsByUsername ( username : String ) : boolean
+	{method}  {abstract} +findByEmail ( email : String ) : Optional
+	{method}  {abstract} +findByRole ( role : String ) : List
+	{method}  {abstract} +findByUsername ( username : String ) : Optional
+	{method}  {abstract} +findByUsernameContainingIgnoreCase ( username : String ) : List
+	{method}  {abstract} +findDuplicateCandidates ( sinceTime : LocalDateTime , excludeUserId : Long ) : List
+	{method}  {abstract} +findRecentNormalUsers ( sinceTime : LocalDateTime , excludeUserId : Long ) : List
+	{method}  {abstract} +findTop10ByOrderByCreatedAtDesc () : List
+	{method}  {abstract} +searchByUsernameOrName ( query : String ) : List
+	{method}  {abstract} +searchByUsernameOrNameNormalized ( query : String , normalizedQuery : String , subsequencePattern : String , enableSubsequence : boolean ) : List
+	{method}  {abstract} +updateLikeCount ( id : Long , delta : int ) : void
+}
+
+
+
+
+
+
+@enduml

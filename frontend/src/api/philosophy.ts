@@ -208,9 +208,7 @@ export const philosophyApi = {
         id: number
         body: string
         createdAt: string | null
-        parentId: number | null
         user?: { id: number; username: string }
-        replies: Array<{ id: number; body: string; createdAt: string | null; user?: { id: number; username: string } }>
       }>
     }>(`/comments/content/${contentId}`),
 }
@@ -226,11 +224,11 @@ export function buildVersionedImageUrl(imageUrl?: string | null, imageVersion?: 
   return `${imageUrl}${separator}v=${encodeURIComponent(imageVersion)}`
 }
 
-export async function apiPostComment(contentId: number, body: string, parentId?: number) {
+export async function apiPostComment(contentId: number, body: string) {
   const res = await fetchWithCredentials(`/api/comments/content/${contentId}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ body, parentId: parentId ?? null }),
+    body: JSON.stringify({ body }),
   })
   const data = await res.json()
   if (!res.ok) throw new Error(data.message || '评论失败')

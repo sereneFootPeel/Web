@@ -22,18 +22,14 @@ type CommentItem = {
   id: number
   body: string
   createdAt: string | null
-  parentId: number | null
   user?: { id: number; username: string }
-  replies: CommentItem[]
 }
 
 type ApiCommentItem = {
   id: number
   body: string
   createdAt: string | null
-  parentId?: number | null
   user?: { id: number; username: string }
-  replies?: ApiCommentItem[]
 }
 
 export function ContentComment() {
@@ -74,15 +70,12 @@ export function ContentComment() {
         setError(t('内容不存在', 'Content not found'))
       }
       if (commentsRes.success && Array.isArray(commentsRes.comments)) {
-        const normalizeComment = (item: ApiCommentItem): CommentItem => ({
+        setComments((commentsRes.comments as ApiCommentItem[]).map((item) => ({
           id: item.id,
           body: item.body,
           createdAt: item.createdAt ?? null,
-          parentId: item.parentId ?? null,
           user: item.user,
-          replies: Array.isArray(item.replies) ? item.replies.map(normalizeComment) : [],
-        })
-        setComments((commentsRes.comments as ApiCommentItem[]).map(normalizeComment))
+        })))
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('加载失败', 'Load failed'))
@@ -354,24 +347,6 @@ export function ContentComment() {
                 deleteTitle={t('删除', 'Delete')}
                 onDelete={handleDeleteComment}
                 style={{ borderColor: 'var(--border-primary)', background: 'var(--bg-tertiary)', border: '1px solid var(--border-primary)' }}
-                subtitle={
-                  c.replies && c.replies.length > 0 ? (
-                    <div className="mt-3 pl-4 space-y-2 border-l-2" style={{ borderColor: '#e5e7eb' }}>
-                      {c.replies.map((r) => (
-                        <CommentCard
-                          key={r.id}
-                          comment={r}
-                          fallbackAuthor={t('匿名', 'Anonymous')}
-                          dateText={formatDate(r.createdAt)}
-                          canDelete={canDeleteComment(r.user?.id)}
-                          deleteTitle={t('删除', 'Delete')}
-                          onDelete={handleDeleteComment}
-                          compact={true}
-                        />
-                      ))}
-                    </div>
-                  ) : undefined
-                }
               />
             ))
           )}

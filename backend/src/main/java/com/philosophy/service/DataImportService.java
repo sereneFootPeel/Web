@@ -49,9 +49,6 @@ public class DataImportService {
 
 
     @Autowired
-    private CommentRepository commentRepository;
-
-    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -3161,11 +3158,8 @@ public class DataImportService {
         }
 
         Map<Long, Boolean> contentExistsCache = new HashMap<>();
-        Map<Long, Boolean> commentExistsCache = new HashMap<>();
         Map<Long, Boolean> userIdExistsCache = new HashMap<>();
         Map<String, Optional<Long>> userLookupCache = new HashMap<>();
-        Set<Long> importedCommentIds = new HashSet<>();
-        List<long[]> deferredParentUpdates = new ArrayList<>();
 
         int success = 0;
         int failed = 0;
@@ -3180,13 +3174,6 @@ public class DataImportService {
             try {
                 ParsedCommentRow row = buildCommentRow(fields, headerIndex, contentExistsCache,
                         userLookupCache, userIdExistsCache);
-
-                Long parentIdForInsert = row.parentId;
-                if (parentIdForInsert != null && !commentExists(parentIdForInsert, commentExistsCache)) {
-                    deferredParentUpdates.add(new long[]{row.id, parentIdForInsert});
-                    parentIdForInsert = null;
-                    logger.debug("父评论 {} 暂未存在，延迟关联评论 {}", row.parentId, row.id);
-                }
 
                 String deleteSql = "DELETE FROM comments WHERE id = ?";
                 jakarta.persistence.Query deleteQuery = entityManager.createNativeQuery(deleteSql);
@@ -3208,7 +3195,6 @@ public class DataImportService {
 
                 addInsertColumn(insertColumns, insertParams, tableName, "content_id", row.contentId, context, true);
                 addInsertColumn(insertColumns, insertParams, tableName, "user_id", row.userId, context, true);
-                addInsertColumn(insertColumns, insertParams, tableName, "parent_id", parentIdForInsert, context, false);
 
                 LocalDateTime createdValue = (row.createdAt != null) ? row.createdAt : LocalDateTime.now();
                 LocalDateTime updatedValue = (row.updatedAt != null) ? row.updatedAt : createdValue;
@@ -3231,8 +3217,6 @@ public class DataImportService {
                 insertQuery.executeUpdate();
 
                 success++;
-                importedCommentIds.add(row.id);
-                commentExistsCache.put(row.id, true);
             } catch (IllegalArgumentException parseException) {
                 failed++;
                 logger.warn("解析评论数据失败: {}", parseException.getMessage());
@@ -3241,33 +3225,6 @@ public class DataImportService {
                 failed++;
                 logger.warn("导入评论失败: {}", Arrays.toString(fields), e);
                 recordFailureDetail(result, sectionName, rowIndex, fields, "导入失败", e);
-            }
-        }
-
-        if (!deferredParentUpdates.isEmpty() && !importedCommentIds.isEmpty()) {
-            logger.info("开始处理 {} 条延迟的父评论关联", deferredParentUpdates.size());
-            for (long[] pair : deferredParentUpdates) {
-                long commentId = pair[0];
-                long parentId = pair[1];
-                if (!importedCommentIds.contains(commentId)) {
-                    continue;
-                }
-                if (!commentExists(parentId, commentExistsCache)) {
-                    logger.warn("评论 {} 的父评论 {} 仍不存在，跳过延迟关联", commentId, parentId);
-                    continue;
-                }
-                try {
-                    String updateSql = "UPDATE comments SET parent_id = ? WHERE id = ?";
-                    jakarta.persistence.Query updateQuery = entityManager.createNativeQuery(updateSql);
-                    updateQuery.setParameter(1, parentId);
-                    updateQuery.setParameter(2, commentId);
-                    int updated = updateQuery.executeUpdate();
-                    if (updated > 0) {
-                        logger.debug("延迟更新评论 {} 的父评论为 {}", commentId, parentId);
-                    }
-                } catch (Exception e) {
-                    logger.warn("延迟更新父评论关联失败: commentId={}, parentId={}", commentId, parentId, e);
-                }
             }
         }
 
@@ -3311,9 +3268,6 @@ public class DataImportService {
             throw new IllegalArgumentException("评论ID " + commentId + " 的用户 '" + userRaw + "' 不存在");
         }
         row.userId = userId;
-
-        String parentRaw = extractField(fields, headerIndex, 4, "parent_id", "parent", "父评论id", "reply_to");
-        row.parentId = parseIdFromValue(parentRaw);
 
         String likeRaw = extractField(fields, headerIndex, -1, "like_count", "likes", "点赞数");
         row.likeCount = parseInteger(likeRaw);
@@ -3603,13 +3557,6 @@ public class DataImportService {
         return cache.computeIfAbsent(id, key -> contentRepository.existsById(key));
     }
 
-    private boolean commentExists(Long id, Map<Long, Boolean> cache) {
-        if (id == null) {
-            return false;
-        }
-        return cache.computeIfAbsent(id, key -> commentRepository.existsById(key));
-    }
-
     private boolean userExists(Long id, Map<Long, Boolean> cache) {
         if (id == null) {
             return false;
@@ -3681,7 +3628,6 @@ public class DataImportService {
         String body;
         Long contentId;
         Long userId;
-        Long parentId;
         Integer likeCount;
         Integer status;
         LocalDateTime createdAt;

@@ -1726,8 +1726,7 @@ body .border-gray-200 {
     }
     
     /* 按钮在移动端增大触摸目标 */
-    .btn, .admin-btn-primary, .admin-btn-secondary, 
-    .moderator-btn-primary, .moderator-btn-secondary {
+    .btn, .admin-btn-primary, .admin-btn-secondary {
         min-height: 44px; /* iOS推荐的最小触摸目标 */
         padding: 0.75rem 1.25rem;
         font-size: 1rem;
@@ -1742,22 +1741,21 @@ body .border-gray-200 {
     }
     
     /* 卡片在移动端优化间距 */
-    .card, .admin-card, .moderator-card {
+    .card, .admin-card {
         padding: 1rem;
         margin-bottom: 1rem;
     }
     
     /* 表单输入框在移动端优化 */
-    .form-control, .admin-form-input, .moderator-form-input,
-    .input, .admin-form-control, .moderator-form-control {
+    .form-control, .admin-form-input,
+    .input, .admin-form-control {
         font-size: 16px; /* 防止iOS自动缩放 */
         padding: 0.75rem 1rem;
         min-height: 44px;
     }
     
     /* 文本区域在移动端优化 */
-    textarea.form-control, textarea.admin-form-input, 
-    textarea.moderator-form-input {
+    textarea.form-control, textarea.admin-form-input {
         min-height: 120px;
         padding: 0.75rem 1rem;
     }
@@ -1779,7 +1777,7 @@ body .border-gray-200 {
     }
     
     /* 表格在移动端优化（横向滚动） */
-    .admin-table, .moderator-table {
+    .admin-table {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         display: block;

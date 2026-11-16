@@ -391,7 +391,7 @@ public class AdminController {
     @GetMapping("/contents")
     public String listContents(Model model, HttpServletRequest request) {
         // 只显示管理员创建的内容
-        model.addAttribute("contents", contentService.findAllAdminModeratorContents());
+        model.addAttribute("contents", contentService.findAllAdminContents());
         return "admin/contents/list";
     }
 

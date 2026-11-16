@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @org.springframework.web.bind.annotation.RestController
 @RequestMapping("/api/comments")
@@ -40,16 +39,10 @@ public class CommentApiController {
                 return ResponseEntity.notFound().build();
             }
 
-            List<Comment> topLevel = commentService.findByContentId(contentId);
+            List<Comment> comments = commentService.findByContentId(contentId);
             List<Map<String, Object>> commentList = new ArrayList<>();
-            for (Comment c : topLevel) {
-                Map<String, Object> cm = toCommentMap(c);
-                List<Comment> replies = commentService.findRepliesByParentId(c.getId());
-                List<Map<String, Object>> replyList = replies.stream()
-                        .map(this::toCommentMap)
-                        .collect(Collectors.toList());
-                cm.put("replies", replyList);
-                commentList.add(cm);
+            for (Comment c : comments) {
+                commentList.add(toCommentMap(c));
             }
 
             response.put("success", true);
@@ -94,19 +87,7 @@ public class CommentApiController {
                 return ResponseEntity.status(401).body(response);
             }
 
-            Long parentId = null;
-            if (body != null && body.get("parentId") != null) {
-                Object p = body.get("parentId");
-                if (p instanceof Number) {
-                    parentId = ((Number) p).longValue();
-                }
-            }
-
-            if (parentId != null) {
-                commentService.saveReply(parentId, user, text);
-            } else {
-                commentService.saveComment(contentId, user, text);
-            }
+            commentService.saveComment(contentId, user, text);
 
             response.put("success", true);
             response.put("message", "评论成功");
@@ -172,7 +153,6 @@ public class CommentApiController {
         m.put("id", c.getId());
         m.put("body", c.getBody());
         m.put("createdAt", c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
-        m.put("parentId", c.getParent() != null ? c.getParent().getId() : null);
         if (c.getUser() != null) {
             Map<String, Object> u = new HashMap<>();
             u.put("id", c.getUser().getId());

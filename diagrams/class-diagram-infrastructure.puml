@@ -1,0 +1,159 @@
+@startuml
+
+class AdminAccountInitializer {
+	{field} {static} -logger : Logger
+	{field} -passwordEncoder : PasswordEncoder
+	{field} -userRepository : UserRepository
+	{method} -createOrUpdateAdminAccount () : void
+	{method} +run ( args : ApplicationArguments ) : void
+}
+
+
+class AdminInitializer {
+	{field} {static} -logger : Logger
+	{field} -userService : UserService
+	{method} +run ( args : ApplicationArguments ) : void
+}
+
+
+class CorsConfig {
+	{field} -frontendUrl : String
+	{method} +corsConfigurationSource () : CorsConfigurationSource
+}
+
+
+class DailyReportScheduler {
+	{field} -csvEmailEnabled : boolean
+	{field} -csvExportEmailService : CsvExportEmailService
+	{field} {static} -logger : Logger
+	{field} -recipientEmail : String
+	{method} +sendDailyCsvEmail () : void
+}
+
+
+class DateUtils {
+	{field} {static} -DATE_SEP : String
+	{field} {static} -RANGE_PATTERN : Pattern
+	{field} {static} -RANGE_SEP : String
+	{field} {static} -SIGNED_INTEGER_PATTERN : Pattern
+	{field} {static} -YEAR_MONTH_DAY_PATTERN : Pattern
+	{field} {static} -YEAR_MONTH_PATTERN : Pattern
+	{field} {static} -YEAR_ONLY_PATTERN : Pattern
+	{method}  {static} -buildCompactHistoricalPoint ( yearText : String , monthText : String , dayText : String ) : String
+	{method}  {static} +convertYearToDateFormat ( year : Integer ) : Integer
+	{method}  {static} -encodeHistoricalDate ( year : int , month : int , day : int ) : Integer
+	{method}  {static} +extractTimelineYear ( yyyymmdd : Integer ) : Integer
+	{method}  {static} +extractTimelineYear ( yyyymmdd : int ) : Integer
+	{method}  {static} +formatBirthYearToDateRange ( birthYear : Integer , deathYear : Integer ) : String
+	{method}  {static} +formatHistoricalDate ( yyyymmdd : Integer ) : String
+	{method}  {static} +formatHistoricalDate ( yyyymmdd : int ) : String
+	{method}  {static} -isAsciiDigits ( value : String ) : boolean
+	{method}  {static} +normalizeHistoricalDateText ( rawText : String ) : String
+	{method}  {static} +parseBirthDateFromRange ( dateRange : String ) : Integer
+	{method}  {static} -parseCompactNumber ( text : String ) : Integer
+	{method}  {static} +parseDeathYearFromRange ( dateRange : String ) : Integer
+	{method}  {static} +parseHistoricalDate ( dateStr : String ) : Integer
+	{method}  {static} -parseHistoricalDatePoint ( text : String ) : Integer
+	{method}  {static} -parseHistoricalYear ( yearText : String , bcMarker : String ) : Integer
+	{method}  {static} -repairCompactHistoricalPoint ( pointText : String ) : String
+	{method}  {static} +repairHistoricalDateText ( rawText : String , referenceDate : Integer ) : String
+	{method}  {static} -repairHistoricalPointText ( pointText : String , referenceDate : Integer ) : String
+	{method}  {static} +resolveHistoricalDateLabel ( rawText : String , yyyymmdd : Integer ) : String
+}
+
+
+class ForumCategoryInitializer {
+	{field} -categoryRepository : ForumCategoryRepository
+	{method} +run ( args : ApplicationArguments ) : void
+	{method} -seed ( slug : String , name : String , nameEn : String , description : String , descriptionEn : String , sortOrder : int ) : void
+}
+
+
+class GlobalControllerAdvice {
+	{field} -userService : UserService
+	{method} +addGlobalAttributes ( model : Model ) : void
+}
+
+
+class InputValidator {
+	{method}  {static} +sanitizeInput ( input : String ) : String
+	{method}  {static} +validateComment ( comment : String ) : String
+	{method}  {static} +validateContent ( content : String , fieldName : String ) : String
+	{method}  {static} +validateEmail ( email : String ) : String
+	{method}  {static} +validateOptional ( value : String , fieldName : String , maxLength : int ) : String
+	{method}  {static} +validatePassword ( password : String ) : String
+	{method}  {static} +validateRequired ( value : String , fieldName : String , maxLength : int ) : String
+	{method}  {static} +validateString ( value : String , fieldName : String , maxLength : int , allowEmpty : boolean ) : String
+	{method}  {static} +validateTitle ( title : String ) : String
+	{method}  {static} +validateUsername ( username : String ) : String
+}
+
+
+class LanguageUtil {
+	{field} -ipLocationService : IpLocationService
+	{field} {static} -logger : Logger
+	{field} -userService : UserService
+	{method} +getLanguage ( request : HttpServletRequest ) : String
+	{method} -getLanguageFromCookie ( request : HttpServletRequest ) : String
+	{method} +getLanguageFromSession ( request : HttpServletRequest ) : String
+	{method} +setLanguage ( request : HttpServletRequest , language : String ) : void
+}
+
+
+class PhilosophyApplication {
+	{method}  {static} +main ( args : String[] ) : void
+}
+
+
+class PinyinStringComparator {
+	{method} +compare ( a : String , b : String ) : int
+	{method} -isChinese ( c : char ) : boolean
+	{method} +toComparableKey ( name : String ) : String
+}
+
+
+class SearchNormalizer {
+	{field} {static} +MAX_KEYWORD_GAP_CHARS : int
+	{field} {static} +MIN_SUBSEQUENCE_QUERY_LENGTH : int
+	{field} {static} -SPLIT_WORDS : Pattern
+	{field} {static} -STRIP_PUNCT_AND_SPACE : Pattern
+	{method}  {static} +buildSubsequenceLikePattern ( normalizedQuery : String ) : String
+	{method}  {static} +containsIgnoreCase ( text : String , query : String ) : boolean
+	{method}  {static} +isAsciiAlnumToken ( rawQuery : String ) : boolean
+	{method}  {static} +matchesWithMaxGap ( normalizedText : String , normalizedWords : List , maxGap : int ) : boolean
+	{method}  {static} +normalize ( input : String ) : String
+	{method}  {static} +normalizedWords ( query : String ) : List
+	{method}  {static} +rawWords ( query : String ) : List
+	{method}  {static} +scoreTextMatch ( text : String , rawQuery : String , normalizedQuery : String , rawWords : List , normalizedWords : List ) : int
+	{method}  {static} +shouldEnableSubsequence ( rawQuery : String , normalizedQuery : String ) : boolean
+}
+
+
+class SecurityBeansConfig {
+	{method} +passwordEncoder () : PasswordEncoder
+}
+
+
+class SecurityConfig {
+	{field} -customAuthenticationFailureHandler : CustomAuthenticationFailureHandler
+	{field} -ipLocationService : IpLocationService
+	{field} -jwtAuthenticationFilter : JwtAuthenticationFilter
+	{field} {static} -logger : Logger
+	{field} -userService : UserService
+	{method} +authenticationManager ( authConfig : AuthenticationConfiguration ) : AuthenticationManager
+	{method} +customAuthenticationSuccessHandler () : AuthenticationSuccessHandler
+	{method} +deviceIdFilterRegistration ( deviceIdFilter : DeviceIdFilter ) : FilterRegistrationBean
+	{method} +filterChain ( http : HttpSecurity ) : SecurityFilterChain
+}
+
+
+class StaticResourceConfig {
+}
+
+
+
+
+SecurityConfig *--  LanguageUtil : languageUtil
+
+
+@enduml

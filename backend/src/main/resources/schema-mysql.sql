@@ -267,6 +267,51 @@ PREPARE drop_comments_blocked_at_stmt FROM @drop_comments_blocked_at_sql;
 EXECUTE drop_comments_blocked_at_stmt;
 DEALLOCATE PREPARE drop_comments_blocked_at_stmt;
 
+SET @comments_parent_fk := (
+    SELECT CONSTRAINT_NAME
+    FROM information_schema.KEY_COLUMN_USAGE
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'comments'
+      AND COLUMN_NAME = 'parent_id'
+      AND REFERENCED_TABLE_NAME IS NOT NULL
+    LIMIT 1
+);
+SET @comments_drop_parent_fk_sql := IF(
+    @comments_parent_fk IS NULL,
+    'SELECT 1',
+    CONCAT('ALTER TABLE comments DROP FOREIGN KEY `', @comments_parent_fk, '`')
+);
+PREPARE comments_drop_parent_fk_stmt FROM @comments_drop_parent_fk_sql;
+EXECUTE comments_drop_parent_fk_stmt;
+DEALLOCATE PREPARE comments_drop_parent_fk_stmt;
+
+SET @comments_parent_idx := (
+    SELECT INDEX_NAME
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'comments'
+      AND COLUMN_NAME = 'parent_id'
+      AND INDEX_NAME <> 'PRIMARY'
+    LIMIT 1
+);
+SET @comments_drop_parent_idx_sql := IF(
+    @comments_parent_idx IS NULL,
+    'SELECT 1',
+    CONCAT('ALTER TABLE comments DROP INDEX `', @comments_parent_idx, '`')
+);
+PREPARE comments_drop_parent_idx_stmt FROM @comments_drop_parent_idx_sql;
+EXECUTE comments_drop_parent_idx_stmt;
+DEALLOCATE PREPARE comments_drop_parent_idx_stmt;
+
+SET @drop_comments_parent_id_sql := (
+    SELECT IF(COUNT(*) > 0, 'ALTER TABLE comments DROP COLUMN parent_id', 'SELECT 1')
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'comments' AND COLUMN_NAME = 'parent_id'
+);
+PREPARE drop_comments_parent_id_stmt FROM @drop_comments_parent_id_sql;
+EXECUTE drop_comments_parent_id_stmt;
+DEALLOCATE PREPARE drop_comments_parent_id_stmt;
+
 SET @drop_users_profile_private_sql := (
     SELECT IF(COUNT(*) > 0, 'ALTER TABLE users DROP COLUMN profile_private', 'SELECT 1')
     FROM information_schema.COLUMNS

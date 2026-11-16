@@ -303,7 +303,7 @@ export function Philosophers() {
             </div>
             </div>
           ) : (
-            <p>请选择一位哲学家</p>
+            <p>Please select a philosopher</p>
           )}
         </div>
       </div>

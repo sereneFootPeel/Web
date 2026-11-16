@@ -1,0 +1,74 @@
+@startuml
+
+class CustomAuthenticationFailureHandler {
+	{field} {static} -random : Random
+	{method} +onAuthenticationFailure ( request : HttpServletRequest , response : HttpServletResponse , exception : AuthenticationException ) : void
+}
+
+
+class DemoUser {
+	{field} -username : String
+	{method} +getAuthorities () : Collection
+	{method} +getPassword () : String
+	{method} +isAccountNonExpired () : boolean
+	{method} +isAccountNonLocked () : boolean
+	{method} +isCredentialsNonExpired () : boolean
+	{method} +isEnabled () : boolean
+}
+
+
+class DemoUtils {
+	{method}  {static} +isCurrentSessionDemo () : boolean
+	{method}  {static} +isDemoAuthentication ( authentication : Authentication ) : boolean
+}
+
+
+class DemoWriteBlockAspect {
+	{method} +aroundDelete ( pjp : ProceedingJoinPoint ) : Object
+	{method} +aroundFlush ( pjp : ProceedingJoinPoint ) : Object
+	{method} +aroundSave ( pjp : ProceedingJoinPoint ) : Object
+}
+
+
+class DeviceIdFilter {
+	{field} {static} -COOKIE_MAX_AGE : int
+	{field} {static} -COOKIE_NAME : String
+	{field} {static} -COOKIE_SIG_NAME : String
+	{field} -deviceSecret : String
+	{method} -addHttpOnlyCookie ( response : HttpServletResponse , name : String , value : String ) : void
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+	{method} -generateDeviceId () : String
+	{method} -sign ( deviceId : String ) : String
+	{method} -verifySignature ( deviceId : String , signature : String ) : boolean
+}
+
+
+class JwtAuthenticationFilter {
+	{field} {static} -logger : Logger
+	{field} -userService : UserService
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+}
+
+
+class JwtService {
+	{field} -accessTokenExpirationSeconds : long
+	{field} -secret : String
+	{method} -extractAllClaims ( token : String ) : Claims
+	{method} +extractClaim ( token : String , claimsResolver : Function ) : Object
+	{method} +extractUsername ( token : String ) : String
+	{method} +generateToken ( userDetails : UserDetails ) : String
+	{method} +generateToken ( extraClaims : Map , userDetails : UserDetails ) : String
+	{method} -getSigningKey () : SecretKey
+	{method} -isTokenExpired ( token : String ) : boolean
+	{method} +isTokenValid ( token : String , userDetails : UserDetails ) : boolean
+	{method} -resolveSigningKeyBytes () : byte[]
+	{method} ~validateConfig () : void
+}
+
+
+
+
+JwtAuthenticationFilter *--  JwtService : jwtService
+
+
+@enduml

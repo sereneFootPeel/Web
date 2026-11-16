@@ -517,7 +517,6 @@ public class TranslationService {
             case "deleted": return "已删除";
             case "username_placeholder": return "用户名";
             case "comment_content_placeholder": return "评论内容...";
-            case "reply_content_placeholder": return "回复内容...";
             case "view_all": return "查看全部";
             case "users": return "用户";
             case "content_edit_list": return "内容编辑列表";
@@ -658,7 +657,6 @@ public class TranslationService {
             case "deleted": return "Deleted";
             case "username_placeholder": return "Username";
             case "comment_content_placeholder": return "Comment content...";
-            case "reply_content_placeholder": return "Reply content...";
             case "view_all": return "View All";
             case "users": return "Users";
             case "content_edit_list": return "Content Edit List";

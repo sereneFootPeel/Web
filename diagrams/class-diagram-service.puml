@@ -1,0 +1,393 @@
+@startuml
+
+class CommentService {
+	{field} -commentRepository : CommentRepository
+	{method} +countByContentId ( contentId : Long ) : long
+	{method} +countByUserId ( userId : Long ) : long
+	{method} +deleteComment ( id : Long ) : void
+	{method} +findByContentId ( contentId : Long ) : List
+	{method} +findByUserId ( userId : Long ) : List
+	{method} +getCommentById ( id : Long ) : Comment
+	{method} -sanitizeCommentBody ( body : String ) : String
+	{method} +saveComment ( contentId : Long , user : User , body : String ) : Comment
+}
+
+
+class ContentService {
+	{field} -contentRepository : ContentRepository
+	{field} -contentTranslationRepository : ContentTranslationRepository
+	{field} {static} -logger : Logger
+	{field} -userContentEditRepository : UserContentEditRepository
+	{method} +canUserEditContent ( user : User , content : Content ) : boolean
+	{method} +canUserLockContent ( user : User , content : Content ) : boolean
+	{method} +canUserUnlockContent ( user : User , content : Content ) : boolean
+	{method} -contentMatchesLiteralQuery ( c : Content , query : String ) : boolean
+	{method} +countContents () : Long
+	{method} +countContentsBySchoolIds ( schoolIds : List ) : long
+	{method} +countContentsByUserId ( userId : Long ) : long
+	{method} +deleteById ( id : Long ) : void
+	{method} +deleteContent ( id : Long ) : void
+	{method} +findAll () : List
+	{method} +findAllAdminContents () : List
+	{method} +findAllBySchoolIdWithPhilosopher ( schoolId : Long ) : List
+	{method} +findAllWithPrioritySort () : List
+	{method} +findAllWithPrioritySortPaged ( page : int , size : int ) : Map
+	{method} +findById ( id : Long ) : Optional
+	{method} +findByPhilosopherAndSchoolAll ( philosopherId : Long , schoolId : Long ) : List
+	{method} +findByPhilosopherAndSchoolWithPriority ( philosopherId : Long , schoolId : Long ) : List
+	{method} +findByPhilosopherAndSchoolWithUserPriority ( philosopherId : Long , schoolId : Long ) : List
+	{method} +findByPhilosopherId ( philosopherId : Long ) : List
+	{method} +findByPhilosopherIdWithSchool ( philosopherId : Long ) : List
+	{method} +findByPhilosopherSchoolsId ( schoolId : Long ) : List
+	{method} +findBySchoolIdsAdminOnly ( schoolIds : List ) : List
+	{method} +findOriginalContentsByPhilosopherAndSchool ( philosopherId : Long , schoolId : Long ) : List
+	{method} +findUserEditsByPhilosopherAndSchool ( philosopherId : Long , schoolId : Long ) : List
+	{method} +findUserOwnContents ( userId : Long ) : List
+	{method} +findUserOwnContents ( userId : Long , pageable : Pageable ) : Page
+	{method} +getAllContents () : List
+	{method} +getContentById ( id : Long ) : Content
+	{method} +getContentByIdWithSchool ( id : Long ) : Content
+	{method} +getContentsBySchoolIds ( schoolIds : List ) : List
+	{method} +getContentsByUserId ( userId : Long ) : List
+	{method} -isAdmin ( user : User ) : boolean
+	{method} +lockContent ( contentId : Long , user : User ) : boolean
+	{method} -safeLength ( primary : String , fallback : String ) : int
+	{method} +save ( content : Content ) : Content
+	{method} +saveContent ( content : Content ) : void
+	{method} +saveContentForAdmin ( contentToSave : Content , editor : User ) : Content
+	{method} +saveContentWithUser ( content : Content , user : User ) : Content
+	{method} +searchContents ( query : String ) : List
+	{method} +sortContentsByPriority ( contents : List ) : List
+	{method} -sortSearchResults ( contents : List , rawQuery : String , rawWords : List ) : void
+	{method} +unlockContent ( contentId : Long , user : User ) : boolean
+}
+
+
+class CsvExportAttachment {
+	{field} -bytes : byte[]
+	{field} -filename : String
+	{field} -timestamp : String
+	{method} +bytes () : byte[]
+	{method} +equals ( o : Object ) : boolean
+	{method} +filename () : String
+	{method} +hashCode () : int
+	{method} +timestamp () : String
+	{method} +toString () : String
+}
+
+
+class CsvExportEmailService {
+	{field} {static} -DEFAULT_SUBJECT_PREFIX : String
+	{field} {static} -UTF8_BOM : byte[]
+	{method} +createCsvAttachment () : CsvExportAttachment
+	{method} +sendCsvExportToEmail ( toEmail : String , subjectPrefix : String , htmlContent : String ) : void
+}
+
+
+class DataExportService {
+	{field} -commentRepository : CommentRepository
+	{field} -contentRepository : ContentRepository
+	{field} -contentTranslationRepository : ContentTranslationRepository
+	{field} -forumCategoryRepository : ForumCategoryRepository
+	{field} -forumReplyRepository : ForumReplyRepository
+	{field} -forumThreadRepository : ForumThreadRepository
+	{field} -likeRepository : LikeRepository
+	{field} {static} -logger : Logger
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -philosopherTranslationRepository : PhilosopherTranslationRepository
+	{field} -schoolRepository : SchoolRepository
+	{field} -schoolTranslationRepository : SchoolTranslationRepository
+	{field} -userContentEditRepository : UserContentEditRepository
+	{field} -userRepository : UserRepository
+	{method} -escapeCsv ( value : String ) : String
+	{method} +exportAllDataToCsv () : String
+	{method} -formatExportTime ( value : LocalDateTime , formatter : DateTimeFormatter ) : String
+}
+
+
+class EmailService {
+	{field} -fromEmail : String
+	{field} -mailSender : JavaMailSender
+	{method} +sendReportWithAttachment ( toEmail : String , subject : String , htmlContent : String , attachmentBytes : byte[] , attachmentFilename : String ) : void
+	{method} +sendVerificationCode ( toEmail : String , code : String ) : void
+}
+
+
+class ForumService {
+	{field} -categoryRepository : ForumCategoryRepository
+	{field} -replyRepository : ForumReplyRepository
+	{field} -threadRepository : ForumThreadRepository
+	{method} +createReply ( author : User , threadId : Long , parentId : Long , body : String ) : ForumReply
+	{method} +createThread ( author : User , categoryId : Long , title : String , body : String ) : ForumThread
+	{method} +deleteReply ( replyId : Long ) : void
+	{method} +deleteThread ( threadId : Long ) : void
+	{method} -deleteTree ( reply : ForumReply ) : int
+	{method} +findReply ( id : Long ) : ForumReply
+	{method} +findThread ( id : Long ) : ForumThread
+	{method} +listCategories () : List
+	{method} +listReplies ( threadId : Long ) : List
+	{method} +listThreads ( categoryId : Long , page : int , size : int ) : Page
+	{method} -normalizeKeyword ( keyword : String ) : String
+	{method} -sanitize ( value : String , field : String , min : int , max : int ) : String
+	{method} +searchThreads ( keyword : String ) : List
+	{method} +setLocked ( threadId : Long , locked : boolean ) : void
+	{method} +setPinned ( threadId : Long , pinned : boolean ) : void
+	{method} +updateReply ( replyId : Long , body : String ) : void
+	{method} +updateThread ( threadId : Long , title : String , body : String , categoryId : Long ) : void
+	{method} +viewThread ( id : Long ) : ForumThread
+}
+
+
+class IpLocationService {
+	{field} {static} -CHINA_COUNTRY_CODE : String
+	{field} {static} -LOCALHOST_IP : String
+	{field} {static} -LOCALHOST_IPV6 : String
+	{field} -ipLocationCache : Map
+	{field} {static} -logger : Logger
+	{field} -restTemplate : RestTemplate
+	{method} +clearCache () : void
+	{method} -getClientIpAddress ( request : HttpServletRequest ) : String
+	{method} +isForeignIp ( request : HttpServletRequest ) : boolean
+	{method} +isForeignIp ( ipAddress : String ) : boolean
+}
+
+
+class LikeService {
+	{field} -commentRepository : CommentRepository
+	{field} -contentRepository : ContentRepository
+	{field} -likeRepository : LikeRepository
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -schoolRepository : SchoolRepository
+	{field} -userRepository : UserRepository
+	{method} -entityExists ( entityType : EntityType , entityId : Long ) : boolean
+	{method} +getLikeCount ( entityType : EntityType , entityId : Long ) : long
+	{method} +getMostLikedContents ( limit : int ) : List
+	{method} +getMostLikedPhilosophers ( limit : int ) : List
+	{method} +getMostLikedSchools ( limit : int ) : List
+	{method} +getUserLikedComments ( userId : Long ) : List
+	{method} +getUserLikedContents ( userId : Long ) : List
+	{method} +getUserLikedPhilosophers ( userId : Long ) : List
+	{method} +getUserLikedSchools ( userId : Long ) : List
+	{method} +getUserLikedUsers ( userId : Long ) : List
+	{method} +getUserLikes ( userId : Long ) : List
+	{method} +getUserLikesByType ( userId : Long , entityType : EntityType ) : List
+	{method} +isLikedByUser ( userId : Long , entityType : EntityType , entityId : Long ) : boolean
+	{method} +toggleLike ( userId : Long , entityType : EntityType , entityId : Long ) : boolean
+	{method} -updateEntityLikeCount ( entityType : EntityType , entityId : Long , delta : int ) : void
+}
+
+
+class PhilosopherService {
+	{field} -contentRepository : ContentRepository
+	{field} {static} -logger : Logger
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -philosopherTranslationRepository : PhilosopherTranslationRepository
+	{field} -userContentEditRepository : UserContentEditRepository
+	{method} +clearImage ( philosopher : Philosopher ) : void
+	{method} +countPhilosophers () : Long
+	{method} +countPhilosophersBySchoolIds ( schoolIds : List ) : long
+	{method} +deleteById ( id : Long ) : void
+	{method} +deletePhilosopher ( id : Long ) : void
+	{method} +findAll () : List
+	{method} +findById ( id : Long ) : Optional
+	{method} +findByNameContainingIgnoreCase ( name : String ) : List
+	{method} +findBySchoolId ( schoolId : Long ) : List
+	{method} +getAllPhilosophers () : List
+	{method} +getContentsByPhilosopherIdWithPriority ( philosopherId : Long ) : List
+	{method} +getContentsByPhilosopherIdWithPriorityPaged ( philosopherId : Long , page : int , size : int ) : Map
+	{method} +getFeaturedPhilosophers () : List
+	{method} +getPhilosopherById ( id : Long ) : Philosopher
+	{method} +getPhilosophersBySchoolIds ( schoolIds : List ) : List
+	{method} +hasStoredImage ( philosopher : Philosopher ) : boolean
+	{method} -isAdmin ( user : User ) : boolean
+	{method} +recalculateAllPhilosopherSchools () : void
+	{method} +recalculatePhilosopherSchools ( philosopherId : Long ) : void
+	{method} -resolveImageContentType ( contentType : String , originalFilename : String ) : String
+	{method} -safeLength ( primary : String , fallback : String ) : int
+	{method} -sanitizeFileName ( originalFilename : String ) : String
+	{method} +save ( philosopher : Philosopher ) : Philosopher
+	{method} +savePhilosopher ( philosopher : Philosopher ) : Philosopher
+	{method} +savePhilosopherForAdmin ( philosopherFromForm : Philosopher , editor : User ) : Philosopher
+	{method} +savePhilosopherWithImage ( philosopher : Philosopher , imageFile : MultipartFile ) : Philosopher
+	{method} +savePhilosopherWithSchoolRecalculation ( philosopher : Philosopher ) : Philosopher
+	{method} +searchPhilosophers ( query : String ) : List
+	{method} -sortSearchResults ( philosophers : List , rawQuery : String , rawWords : List ) : void
+	{method} +storeImage ( philosopher : Philosopher , file : MultipartFile ) : void
+}
+
+
+class RateLimitResult {
+	{field} -allowed : boolean
+	{field} -message : String
+	{field} -waitSeconds : long
+}
+
+
+class RateLimitingService {
+	{field} {static} -GLOBAL_MAX_REQUESTS_PER_HOUR : int
+	{field} {static} -GLOBAL_MAX_REQUESTS_PER_MINUTE : int
+	{field} {static} -IP_MAX_REQUESTS_PER_HOUR : int
+	{field} {static} -IP_MAX_REQUESTS_PER_MINUTE : int
+	{field} -globalRecord : GlobalRequestRecord
+	{field} -ipRecords : ConcurrentHashMap
+	{field} {static} -logger : Logger
+	{method} +checkGlobalRateLimit () : RateLimitResult <<synchronized>> 
+	{method} +checkIpRateLimit ( ipAddress : String ) : RateLimitResult <<synchronized>> 
+	{method} +checkRateLimit ( ipAddress : String ) : RateLimitResult
+	{method} +cleanupExpiredRecords () : void
+}
+
+
+class SchoolService {
+	{field} -contentRepository : ContentRepository
+	{field} -entityManager : EntityManager
+	{field} {static} -logger : Logger
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -schoolRepository : SchoolRepository
+	{field} -schoolTranslationRepository : SchoolTranslationRepository
+	{method} -collectSchoolIdsWithAncestors ( school : School , schoolIds : List ) : void
+	{method} -collectSchoolIdsWithDescendants ( school : School , schoolIds : List ) : void
+	{method} +countSchools () : Long
+	{method} +deleteById ( id : Long ) : void
+	{method} +deleteSchool ( id : Long ) : void
+	{method} +findAll () : List
+	{method} +findAllSchools () : List
+	{method} +findById ( id : Long ) : Optional
+	{method} +findByParentId ( parentId : Long ) : List
+	{method} +findParentIdsHavingChildren ( parentIds : List ) : Set
+	{method} +findTopLevelSchools () : List
+	{method} +getAllSchools () : List
+	{method} +getContentDisplayText ( content : Content , languageCode : String ) : String
+	{method} +getContentDisplayTexts ( contents : List , languageCode : String ) : Map
+	{method} +getContentsBySchoolId ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdAdminOnly ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdAdminOnlyPaged ( schoolId : Long , page : int , size : int ) : Map
+	{method} +getContentsBySchoolIdAll ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdOnly ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdWithAncestors ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdWithAncestorsAdminOnly ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdWithAncestorsPriority ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdWithDescendants ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdWithLikedAuthors ( schoolId : Long , currentUserId : Long ) : List
+	{method} +getContentsBySchoolIdWithPriority ( schoolId : Long ) : List
+	{method} +getContentsBySchoolIdWithPriorityPaged ( schoolId : Long , page : int , size : int ) : Map
+	{method} +getPhilosophersBySchoolId ( id : Long ) : List
+	{method} +getPhilosophersBySchoolIdOnly ( schoolId : Long ) : List
+	{method} +getPhilosophersBySchoolIdWithAncestors ( schoolId : Long ) : List
+	{method} +getPhilosophersBySchoolIdWithDescendants ( schoolId : Long ) : List
+	{method} +getPhilosophersBySchoolIds ( schoolIds : List ) : List
+	{method} +getSchoolById ( id : Long ) : School
+	{method} +getSchoolDisplayDescription ( school : School , languageCode : String ) : String
+	{method} +getSchoolDisplayName ( school : School , languageCode : String ) : String
+	{method} +getSchoolDisplayNames ( schools : List , languageCode : String ) : Map
+	{method} +getSchoolIdWithAncestors ( schoolId : Long ) : List
+	{method} +getSchoolIdWithDescendants ( schoolId : Long ) : List
+	{method} +hasChildren ( parentId : Long ) : boolean
+	{method} -isAdmin ( user : User ) : boolean
+	{method} -safeLength ( primary : String , fallback : String ) : int
+	{method} +save ( school : School ) : School
+	{method} +saveContentTranslation ( contentId : Long , languageCode : String , contentEn : String ) : void
+	{method} +saveSchool ( school : School ) : void
+	{method} +saveSchoolForAdmin ( schoolFromForm : School , editor : User ) : School
+	{method} +saveSchoolTranslation ( schoolId : Long , languageCode : String , nameEn : String , descriptionEn : String ) : void
+	{method} +searchSchools ( query : String ) : List
+	{method} -sortSearchResults ( schools : List , rawQuery : String , rawWords : List ) : void
+}
+
+
+class TranslationService {
+	{field} -contentRepository : ContentRepository
+	{field} -contentTranslationRepository : ContentTranslationRepository
+	{field} -philosopherTranslationRepository : PhilosopherTranslationRepository
+	{field} -schoolTranslationRepository : SchoolTranslationRepository
+	{method} +deleteContentTranslation ( contentId : Long , languageCode : String ) : void
+	{method} +deletePhilosopherTranslation ( philosopherId : Long , languageCode : String ) : void
+	{method} +deleteSchoolTranslation ( schoolId : Long , languageCode : String ) : void
+	{method} +existsPhilosopherTranslation ( philosopherId : Long , languageCode : String ) : boolean
+	{method} -getChineseText ( key : String ) : String
+	{method} +getContentDisplayText ( content : Content , languageCode : String ) : String
+	{method} +getContentDisplayTexts ( contents : List , languageCode : String ) : Map
+	{method} +getContentsBySchoolIdWithTranslation ( schoolId : Long , languageCode : String ) : List
+	{method} +getContentsBySchoolIdsWithTranslation ( schoolIds : List , languageCode : String ) : List
+	{method} +getContentsWithTranslation ( languageCode : String ) : List
+	{method} -getEnglishText ( key : String ) : String
+	{method} +getPhilosopherDisplayBiography ( philosopher : Philosopher , languageCode : String ) : String
+	{method} +getPhilosopherDisplayName ( philosopher : Philosopher , languageCode : String ) : String
+	{method} +getPhilosopherDisplayNames ( philosophers : List , languageCode : String ) : Map
+	{method} +getPhilosophersWithTranslation ( languageCode : String ) : List
+	{method} +getSchoolAncestors ( school : School ) : List
+	{method} +getSchoolDisplayDescription ( school : School , languageCode : String ) : String
+	{method} +getSchoolDisplayName ( school : School , languageCode : String ) : String
+	{method} +getSchoolDisplayNames ( schools : List , languageCode : String ) : Map
+	{method} +getSchoolsWithTranslation ( languageCode : String ) : List
+	{method} +getStaticText ( key : String , languageCode : String ) : String
+	{method} +saveContentTranslation ( contentId : Long , languageCode : String , contentEn : String ) : ContentTranslation
+	{method} +savePhilosopherTranslation ( philosopherId : Long , languageCode : String , nameEn : String , biographyEn : String ) : PhilosopherTranslation
+	{method} +saveSchoolTranslation ( schoolId : Long , languageCode : String , nameEn : String , descriptionEn : String ) : SchoolTranslation
+}
+
+
+class UserContentEditService {
+	{field} -contentRepository : ContentRepository
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -schoolRepository : SchoolRepository
+	{field} -userContentEditRepository : UserContentEditRepository
+	{method} +createEdit ( user : User , originalContentId : Long , philosopherId : Long , schoolId : Long , title : String , content : String , contentEn : String ) : UserContentEdit
+	{method} +deleteEdit ( editId : Long ) : void
+	{method} +getContentEdits ( contentId : Long ) : List
+	{method} +getEditById ( editId : Long ) : Optional
+	{method} +getLatestContentEdits ( contentId : Long , pageable : Pageable ) : List
+	{method} +getPendingEditCount () : long
+	{method} +getUserEditCount ( userId : Long ) : long
+	{method} +getUserEdits ( userId : Long , pageable : Pageable ) : Page
+	{method} +updateEdit ( editId : Long , philosopherId : Long , schoolId : Long , title : String , content : String , contentEn : String ) : UserContentEdit
+}
+
+
+class UserService {
+	{field} -commentRepository : CommentRepository
+	{field} -contentRepository : ContentRepository
+	{field} -likeRepository : LikeRepository
+	{field} -passwordEncoder : PasswordEncoder
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -userContentEditRepository : UserContentEditRepository
+	{field} -userRepository : UserRepository
+	{method} +countUsers () : Long
+	{method} +createAdminAccount () : void
+	{method} +deleteUser ( id : Long ) : void
+	{method} +existsByEmail ( email : String ) : boolean
+	{method} +existsByUsername ( username : String ) : boolean
+	{method} +findByUsername ( username : String ) : User
+	{method} +getAllUsers () : List
+	{method} +getCurrentUser ( authentication : Authentication ) : User
+	{method} +getUserById ( id : Long ) : User
+	{method} +isAdmin ( userId : Long ) : boolean
+	{method} +loadUserByUsername ( username : String ) : UserDetails
+	{method} +registerNewUser ( user : User ) : User
+	{method} +saveUser ( user : User ) : User
+	{method} +searchUsers ( query : String ) : List
+	{method} +updatePassword ( userId : Long , rawPassword : String ) : void
+	{method} +updateUser ( user : User ) : User
+}
+
+
+class VerificationCodeService {
+	{field} -emailToCode : ConcurrentHashMap
+	{field} {static} -logger : Logger
+	{method} +clear ( email : String ) : void
+	{method} +generateAndStoreCode ( email : String ) : String <<synchronized>> 
+	{method} +getSecondsUntilResendAllowed ( email : String ) : long
+	{method} +verifyCode ( email : String , inputCode : String ) : boolean
+}
+
+
+
+
+CommentService *--  ContentService : contentService
+ContentService *--  PhilosopherService : philosopherService
+CsvExportEmailService *--  DataExportService : dataExportService
+CsvExportEmailService *--  EmailService : emailService
+SchoolService *--  TranslationService : translationService
+
+
+@enduml

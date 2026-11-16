@@ -117,6 +117,16 @@ public class SchoolService {
         save(school);
     }
 
+    private void assertNameAvailableUnderParent(String name, School parent, Long selfId) {
+        Long parentId = parent != null ? parent.getId() : null;
+        Optional<School> existing = parentId == null
+                ? schoolRepository.findByNameAndParentIsNull(name)
+                : schoolRepository.findByNameAndParentId(name, parentId);
+        if (existing.isPresent() && (selfId == null || !existing.get().getId().equals(selfId))) {
+            throw new IllegalArgumentException("同一父流派下已存在学派名称 '" + name + "'，请使用其他名称");
+        }
+    }
+
     @Transactional
     public School saveSchoolForAdmin(School schoolFromForm, User editor) {
         School oldSchoolState = null;
@@ -136,13 +146,7 @@ public class SchoolService {
             oldSchoolState.setName(schoolToSave.getName());
             oldSchoolState.setDescription(schoolToSave.getDescription());
 
-            // 检查名称是否已更改，如果更改了，检查新名称是否已存在
-            if (!newName.equals(schoolToSave.getName())) {
-                Optional<School> existingSchool = schoolRepository.findByName(newName);
-                if (existingSchool.isPresent() && !existingSchool.get().getId().equals(schoolFromForm.getId())) {
-                    throw new IllegalArgumentException("学派名称 '" + newName + "' 已存在，请使用其他名称");
-                }
-            }
+            assertNameAvailableUnderParent(newName, schoolFromForm.getParent(), schoolFromForm.getId());
 
             schoolToSave.setName(newName);
             schoolToSave.setDescription(schoolFromForm.getDescription());
@@ -154,11 +158,7 @@ public class SchoolService {
                 schoolToSave.setUser(editor);
             }
         } else {
-            // 创建新学校
-            // 检查名称是否已存在
-            if (schoolRepository.existsByName(newName)) {
-                throw new IllegalArgumentException("学派名称 '" + newName + "' 已存在，请使用其他名称");
-            }
+            assertNameAvailableUnderParent(newName, schoolFromForm.getParent(), null);
             
             schoolToSave = schoolFromForm;
             schoolToSave.setName(newName);
@@ -621,34 +621,25 @@ public class SchoolService {
             List<Content> allContents = contentRepository.findContentsBySchoolIds(schoolIds);
 
             // 分离管理员内容和用户内容
-            List<Content> adminModeratorContents = new ArrayList<>();
+            List<Content> adminContents = new ArrayList<>();
             List<Content> userContents = new ArrayList<>();
 
             for (Content content : allContents) {
-                if (isAdminOrModerator(content.getUser())) {
-                    adminModeratorContents.add(content);
+                if (isAdmin(content.getUser())) {
+                    adminContents.add(content);
                 } else {
                     userContents.add(content);
                 }
             }
 
-            // 对管理员内容按角色优先级和点赞数排序
-            adminModeratorContents.sort((c1, c2) -> {
-                int priority1 = getUserPriority(c1.getUser());
-                int priority2 = getUserPriority(c2.getUser());
-                int roleComparison = Integer.compare(priority1, priority2);
-                if (roleComparison != 0) {
-                    return roleComparison;
-                }
-                return Integer.compare(c2.getLikeCount(), c1.getLikeCount());
-            });
+            adminContents.sort((c1, c2) -> Integer.compare(c2.getLikeCount(), c1.getLikeCount()));
 
             // 对用户内容按点赞数降序排序
             userContents.sort((c1, c2) -> Integer.compare(c2.getLikeCount(), c1.getLikeCount()));
 
             // 合并结果：先显示管理员内容，再显示用户内容
             List<Content> result = new ArrayList<>();
-            result.addAll(adminModeratorContents);
+            result.addAll(adminContents);
             result.addAll(userContents);
 
             return result;
@@ -659,20 +650,9 @@ public class SchoolService {
     }
 
     /**
-     * 获取用户角色优先级
-     * ADMIN = 1, 其他 = 2
-     */
-    private int getUserPriority(User user) {
-        if (user == null) {
-            return 2;
-        }
-        return "ADMIN".equals(user.getRole()) ? 1 : 2;
-    }
-
-    /**
      * 判断用户是否为管理员
      */
-    private boolean isAdminOrModerator(User user) {
+    private boolean isAdmin(User user) {
         return user != null && "ADMIN".equals(user.getRole());
     }
 
@@ -711,7 +691,7 @@ public class SchoolService {
      * 获取指定流派的内容，只包含管理员编辑的内容（用于 schools 页面）
      */
     @Transactional(readOnly = true)
-    public List<Content> getContentsBySchoolIdAdminModeratorOnly(Long schoolId) {
+    public List<Content> getContentsBySchoolIdAdminOnly(Long schoolId) {
         try {
             List<Long> schoolIds = getSchoolIdWithDescendants(schoolId);
             if (schoolIds == null || schoolIds.isEmpty()) {
@@ -719,10 +699,10 @@ public class SchoolService {
             }
 
             // 获取该流派的管理员内容
-            List<Content> adminModeratorContents = contentRepository.findBySchoolIdsAdminModeratorOnly(schoolIds);
+            List<Content> adminContents = contentRepository.findBySchoolIdsAdminOnly(schoolIds);
 
             // 过滤掉null值并确保所有必要字段都有值
-            return adminModeratorContents.stream()
+            return adminContents.stream()
                     .filter(content -> content != null)
                     .collect(ArrayList::new, (list, content) -> {
                         // 确保内容不为null
@@ -732,7 +712,7 @@ public class SchoolService {
                         list.add(content);
                     }, ArrayList::addAll);
         } catch (Exception e) {
-            logger.error("Error getting admin/moderator contents by school ID: {} - {}", schoolId, e.getMessage(), e);
+            logger.error("Error getting admin contents by school ID: {} - {}", schoolId, e.getMessage(), e);
             return new ArrayList<>();
         }
     }
@@ -745,7 +725,7 @@ public class SchoolService {
      * @return 内容列表和是否有更多数据的结果对象
      */
     @Transactional(readOnly = true)
-    public Map<String, Object> getContentsBySchoolIdAdminModeratorOnlyPaged(Long schoolId, int page, int size) {
+    public Map<String, Object> getContentsBySchoolIdAdminOnlyPaged(Long schoolId, int page, int size) {
         Map<String, Object> result = new HashMap<>();
         try {
             List<Long> schoolIds = getSchoolIdWithDescendants(schoolId);
@@ -762,7 +742,7 @@ public class SchoolService {
 
             // 获取该流派的管理员内容（分页）
             org.springframework.data.domain.Page<Content> contentPage = 
-                contentRepository.findBySchoolIdsAdminModeratorOnlyPaged(schoolIds, pageable);
+                contentRepository.findBySchoolIdsAdminOnlyPaged(schoolIds, pageable);
 
             // 过滤掉null值并确保所有必要字段都有值
             List<Content> contents = contentPage.getContent().stream()
@@ -783,7 +763,7 @@ public class SchoolService {
 
             return result;
         } catch (Exception e) {
-            logger.error("Error getting admin/moderator contents by school ID (paged): {} - {}", schoolId, e.getMessage(), e);
+            logger.error("Error getting admin contents by school ID (paged): {} - {}", schoolId, e.getMessage(), e);
             result.put("contents", new ArrayList<>());
             result.put("hasMore", false);
             result.put("totalElements", 0L);
@@ -845,7 +825,7 @@ public class SchoolService {
      * 获取指定流派及其所有父流派的内容，只包含管理员编辑的内容（用于 schools 页面）
      */
     @Transactional(readOnly = true)
-    public List<Content> getContentsBySchoolIdWithAncestorsAdminModeratorOnly(Long schoolId) {
+    public List<Content> getContentsBySchoolIdWithAncestorsAdminOnly(Long schoolId) {
         try {
             List<Long> schoolIds = getSchoolIdWithAncestors(schoolId);
             if (schoolIds == null || schoolIds.isEmpty()) {
@@ -853,10 +833,10 @@ public class SchoolService {
             }
 
             // 获取该流派及其父流派的管理员内容
-            List<Content> adminModeratorContents = contentRepository.findBySchoolIdsAdminModeratorOnly(schoolIds);
+            List<Content> adminContents = contentRepository.findBySchoolIdsAdminOnly(schoolIds);
 
             // 过滤掉null值并确保所有必要字段都有值
-            return adminModeratorContents.stream()
+            return adminContents.stream()
                     .filter(content -> content != null)
                     .collect(ArrayList::new, (list, content) -> {
                         // 确保内容不为null
@@ -866,7 +846,7 @@ public class SchoolService {
                         list.add(content);
                     }, ArrayList::addAll);
         } catch (Exception e) {
-            logger.error("Error getting admin/moderator contents by school ID with ancestors: {} - {}", schoolId, e.getMessage(), e);
+            logger.error("Error getting admin contents by school ID with ancestors: {} - {}", schoolId, e.getMessage(), e);
             return new ArrayList<>();
         }
     }
@@ -884,7 +864,7 @@ public class SchoolService {
 
             // 如果用户未登录，只返回管理员的内容
             if (currentUserId == null) {
-                return getContentsBySchoolIdAdminModeratorOnly(schoolId);
+                return getContentsBySchoolIdAdminOnly(schoolId);
             }
 
             // 获取该流派的管理员内容以及用户点赞的作者的内容

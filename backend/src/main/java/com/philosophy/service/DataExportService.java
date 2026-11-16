@@ -184,15 +184,14 @@ public class DataExportService {
 
             // 导出评论数据
             pw.println("评论数据");
-            pw.println("ID,内容,用户名,内容ID,父评论ID,创建时间");
+            pw.println("ID,内容,用户名,内容ID,创建时间");
             List<Comment> comments = commentRepository.findAll();
             for (Comment comment : comments) {
-                pw.printf("%d,%s,%s,%s,%s,%s%n",
+                pw.printf("%d,%s,%s,%s,%s%n",
                     comment.getId(),
                     escapeCsv(comment.getBody()),
                     comment.getUser() != null ? escapeCsv(comment.getUser().getUsername()) : "",
                     comment.getContent() != null ? comment.getContent().getId().toString() : "",
-                    comment.getParent() != null ? comment.getParent().getId().toString() : "",
                     comment.getCreatedAt() != null ? comment.getCreatedAt().format(formatter) : "未知时间"
                 );
             }

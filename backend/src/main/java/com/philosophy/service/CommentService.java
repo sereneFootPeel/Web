@@ -23,13 +23,7 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public List<Comment> findByContentId(Long contentId) {
-        // 获取顶级评论（无父评论的评论）
-        return commentRepository.findByContentIdAndParentIsNullOrderByCreatedAtDesc(contentId);
-    }
-    
-    @Transactional(readOnly = true)
-    public List<Comment> findRepliesByParentId(Long parentId) {
-        return commentRepository.findRepliesByParentId(parentId);
+        return commentRepository.findByContentIdWithUser(contentId);
     }
 
     @Transactional(readOnly = true)
@@ -66,21 +60,6 @@ public class CommentService {
     @Transactional
     public void deleteComment(Long id) {
         commentRepository.deleteById(id);
-    }
-
-    @Transactional
-    public Comment saveReply(Long parentId, User user, String body) {
-        Comment parent = commentRepository.findById(parentId).orElse(null);
-        if (parent == null) {
-            throw new IllegalArgumentException("Parent comment not found with id: " + parentId);
-        }
-        Comment reply = new Comment(parent.getContent(), user, sanitizeCommentBody(body));
-        reply.setParent(parent);
-        // Ensure createdAt is set explicitly as a fallback
-        if (reply.getCreatedAt() == null) {
-            reply.setCreatedAt(java.time.LocalDateTime.now());
-        }
-        return commentRepository.save(reply);
     }
 
     @Transactional(readOnly = true)

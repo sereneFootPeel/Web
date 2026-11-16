@@ -2,8 +2,6 @@ package com.philosophy.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-import java.util.List;
-import java.util.ArrayList;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -20,13 +18,6 @@ public class Comment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "content_id", nullable = false)
     private Content content;
-    
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "parent_id")
-    private Comment parent;
-    
-    @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Comment> replies = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -110,22 +101,6 @@ public class Comment {
         this.updatedAt = updatedAt;
     }
 
-    public Comment getParent() {
-        return parent;
-    }
-
-    public void setParent(Comment parent) {
-        this.parent = parent;
-    }
-
-    public List<Comment> getReplies() {
-        return replies;
-    }
-
-    public void setReplies(List<Comment> replies) {
-        this.replies = replies;
-    }
-
     public Integer getLikeCount() {
         return (likeCount == null) ? 0 : likeCount;
     }
@@ -148,7 +123,6 @@ public class Comment {
                 "id=" + id +
                 ", content_id=" + (content != null ? content.getId() : null) +
                 ", user_id=" + (user != null ? user.getId() : null) +
-                ", parent_id=" + (parent != null ? parent.getId() : null) +
                 '}';
     }
 }

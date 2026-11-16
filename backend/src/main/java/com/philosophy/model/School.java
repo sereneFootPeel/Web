@@ -11,7 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "schools")
+@Table(name = "schools", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_schools_parent_name", columnNames = {"parent_id", "name"})
+})
 @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class School {
 
@@ -21,7 +23,7 @@ public class School {
 
     @NotBlank(message = "学派名称不能为空")
     @Size(max = 100, message = "学派名称长度不能超过100个字符")
-    @Column(nullable = false, unique = true, length = 100)
+    @Column(nullable = false, length = 100)
     private String name;
 
     // 基本验证方法

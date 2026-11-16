@@ -20,19 +20,12 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     long countByContentId(Long contentId);
     
     // 根据内容ID查找评论并预加载关联的用户对象，避免LazyInitializationException
-    @Query("SELECT c FROM Comment c JOIN FETCH c.user WHERE c.content.id = :contentId AND c.parent IS NULL ORDER BY c.createdAt DESC")
+    @Query("SELECT c FROM Comment c JOIN FETCH c.user WHERE c.content.id = :contentId ORDER BY c.createdAt DESC")
     List<Comment> findByContentIdWithUser(Long contentId);
     
     // 根据用户ID查找评论并预加载关联的内容对象
     @Query("SELECT c FROM Comment c JOIN FETCH c.content WHERE c.user.id = :userId ORDER BY c.createdAt DESC")
     List<Comment> findByUserIdWithContent(Long userId);
-    
-    // 查找指定评论的所有回复
-    @Query("SELECT c FROM Comment c JOIN FETCH c.user WHERE c.parent.id = :parentId ORDER BY c.createdAt ASC")
-    List<Comment> findRepliesByParentId(Long parentId);
-    
-    // 获取内容的顶级评论（无父评论的评论）
-    List<Comment> findByContentIdAndParentIsNullOrderByCreatedAtDesc(Long contentId);
     
     // 获取指定用户的评论数量
     long countByUserId(Long userId);

@@ -22,6 +22,10 @@ public interface SchoolRepository extends JpaRepository<School, Long> {
 
     Optional<School> findByName(String name);
 
+    Optional<School> findByNameAndParentId(String name, Long parentId);
+
+    Optional<School> findByNameAndParentIsNull(String name);
+
     List<School> findByParentIsNull();
     
     // 搜索学派名称（忽略大小写）

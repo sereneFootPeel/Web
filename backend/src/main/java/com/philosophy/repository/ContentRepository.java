@@ -91,18 +91,12 @@ public interface ContentRepository extends JpaRepository<Content, Long> {
     List<Content> findByPhilosopherAndSchoolAll(Long philosopherId, Long schoolId);
     
     // 获取指定流派的内容，只包含管理员编辑的内容
-    @Query("SELECT c FROM Content c LEFT JOIN FETCH c.user u LEFT JOIN FETCH c.philosopher p WHERE c.school.id IN :schoolIds AND u.role = 'ADMIN' ORDER BY " +
-           "CASE WHEN u.role = 'ADMIN' THEN 1 " +
-           "ELSE 2 END, " +
-           "c.likeCount DESC")
-    List<Content> findBySchoolIdsAdminModeratorOnly(List<Long> schoolIds);
+    @Query("SELECT c FROM Content c LEFT JOIN FETCH c.user u LEFT JOIN FETCH c.philosopher p WHERE c.school.id IN :schoolIds AND u.role = 'ADMIN' ORDER BY c.likeCount DESC")
+    List<Content> findBySchoolIdsAdminOnly(List<Long> schoolIds);
     
     // 获取指定流派的内容（分页），只包含管理员编辑的内容
-    @Query("SELECT c FROM Content c LEFT JOIN FETCH c.user u LEFT JOIN FETCH c.philosopher p WHERE c.school.id IN :schoolIds AND u.role = 'ADMIN' ORDER BY " +
-           "CASE WHEN u.role = 'ADMIN' THEN 1 " +
-           "ELSE 2 END, " +
-           "c.likeCount DESC")
-    org.springframework.data.domain.Page<Content> findBySchoolIdsAdminModeratorOnlyPaged(List<Long> schoolIds, org.springframework.data.domain.Pageable pageable);
+    @Query("SELECT c FROM Content c LEFT JOIN FETCH c.user u LEFT JOIN FETCH c.philosopher p WHERE c.school.id IN :schoolIds AND u.role = 'ADMIN' ORDER BY c.likeCount DESC")
+    org.springframework.data.domain.Page<Content> findBySchoolIdsAdminOnlyPaged(List<Long> schoolIds, org.springframework.data.domain.Pageable pageable);
     
     // 获取指定流派的内容，包含管理员编辑的内容以及用户点赞的作者的内容
     @Query("SELECT DISTINCT c FROM Content c LEFT JOIN FETCH c.user u LEFT JOIN FETCH c.philosopher p " +

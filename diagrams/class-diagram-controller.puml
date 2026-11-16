@@ -1,0 +1,330 @@
+@startuml
+
+class AdminApiController {
+	{field} -contentService : ContentService
+	{field} -csvExportEmailService : CsvExportEmailService
+	{field} -dataImportService : DataImportService
+	{field} -philosopherService : PhilosopherService
+	{field} -pinyinComparator : PinyinStringComparator
+	{field} -schoolService : SchoolService
+	{field} -translationService : TranslationService
+	{field} -userService : UserService
+	{method} -applyPhilosopherImageChanges ( philosopher : Philosopher , imageFile : MultipartFile , clearImageValue : Object ) : void
+	{method} -asBoolean ( value : Object ) : Boolean
+	{method} -asInteger ( value : Object ) : Integer
+	{method} -asLong ( value : Object ) : Long
+	{method} -asString ( value : Object ) : String
+	{method} +clearAllData ( auth : Authentication ) : ResponseEntity
+	{method} -compareByPinyin ( left : String , right : String ) : int
+	{method} -contentMap ( c : Content ) : Map
+	{method} +createContent ( auth : Authentication , body : Map ) : ResponseEntity
+	{method} +createPhilosopher ( auth : Authentication , body : Map ) : ResponseEntity
+	{method} -createPhilosopherInternal ( auth : Authentication , body : Map , imageFile : MultipartFile ) : ResponseEntity
+	{method} +createPhilosopherMultipart ( auth : Authentication , params : Map , imageFile : MultipartFile ) : ResponseEntity
+	{method} +createSchool ( auth : Authentication , body : Map ) : ResponseEntity
+	{method} +createUser ( auth : Authentication , body : Map ) : ResponseEntity
+	{method} +dashboard ( auth : Authentication ) : ResponseEntity
+	{method} +deleteContent ( auth : Authentication , id : Long ) : ResponseEntity
+	{method} +deletePhilosopher ( auth : Authentication , id : Long ) : ResponseEntity
+	{method} +deleteSchool ( auth : Authentication , id : Long ) : ResponseEntity
+	{method} +deleteUser ( auth : Authentication , id : Long ) : ResponseEntity
+	{method} +downloadCsv ( auth : Authentication ) : ResponseEntity
+	{method} +listContents ( auth : Authentication ) : ResponseEntity
+	{method} +listPhilosophers ( auth : Authentication ) : ResponseEntity
+	{method} +listSchools ( auth : Authentication ) : ResponseEntity
+	{method} +listUsers ( auth : Authentication ) : ResponseEntity
+	{method} -normalizeRole ( role : String ) : String
+	{method} -nullIfBlank ( value : String ) : String
+	{method} -nullSafeId ( id : Long ) : long
+	{method} -parseAndApplyBirthDeathDate ( philosopher : Philosopher , birthDeathDate : String ) : String
+	{method} -philosopherMap ( p : Philosopher ) : Map
+	{method} -requireAdmin ( auth : Authentication ) : void
+	{method} -requireAdminUser ( auth : Authentication ) : User
+	{method} -resolveBirthDeathDateForDisplay ( philosopher : Philosopher ) : String
+	{method} -resolveImageVersion ( philosopher : Philosopher ) : String
+	{method} -saveContentTranslation ( content : Content , contentEnInput : String ) : void
+	{method} -savePhilosopherTranslation ( philosopher : Philosopher , nameEnInput : String , bioEnInput : String ) : void
+	{method} -saveSchoolTranslation ( school : School , nameEnInput : String , descriptionEnInput : String ) : void
+	{method} -schoolMap ( s : School ) : Map
+	{method} +sendCsvToEmail ( auth : Authentication ) : ResponseEntity
+	{method} +updateContent ( auth : Authentication , id : Long , body : Map ) : ResponseEntity
+	{method} +updatePhilosopher ( auth : Authentication , id : Long , body : Map ) : ResponseEntity
+	{method} -updatePhilosopherInternal ( auth : Authentication , id : Long , body : Map , imageFile : MultipartFile ) : ResponseEntity
+	{method} +updatePhilosopherMultipart ( auth : Authentication , id : Long , params : Map , imageFile : MultipartFile ) : ResponseEntity
+	{method} +updateSchool ( auth : Authentication , id : Long , body : Map ) : ResponseEntity
+	{method} +updateUser ( auth : Authentication , id : Long , body : Map ) : ResponseEntity
+	{method} +updateUserPassword ( auth : Authentication , id : Long , body : Map ) : ResponseEntity
+	{method} +uploadCsv ( auth : Authentication , file : MultipartFile , clearExistingData : boolean ) : ResponseEntity
+	{method} -userMap ( u : User ) : Map
+}
+
+
+class AdminController {
+	{field} -contentService : ContentService
+	{field} {static} -logger : Logger
+	{field} -philosopherService : PhilosopherService
+	{field} -schoolService : SchoolService
+	{field} -translationService : TranslationService
+	{field} -userService : UserService
+	{method} +adminDashboard ( model : Model , request : HttpServletRequest ) : String
+	{method} +deleteContent ( id : Long , authentication : Authentication ) : String
+	{method} +deletePhilosopher ( id : Long ) : String
+	{method} +deleteSchool ( id : Long ) : String
+	{method} +deleteUser ( id : Long ) : String
+	{method} +editContent ( id : Long , model : Model , authentication : Authentication ) : String
+	{method} +editPhilosopher ( id : Long , model : Model ) : String
+	{method} +editSchool ( id : Long , model : Model ) : String
+	{method} +editUser ( id : Long , model : Model ) : String
+	{method} +exitAdmin () : String
+	{method} -getLanguage ( request : HttpServletRequest ) : String
+	{method} -handleContentLockUnlock ( id : Long , isLock : boolean , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} -isDescendantOf ( potentialChild : School , ancestorId : Long ) : boolean
+	{method} +listContents ( model : Model , request : HttpServletRequest ) : String
+	{method} +listPhilosophers ( model : Model , request : HttpServletRequest ) : String
+	{method} +listSchools ( model : Model , request : HttpServletRequest ) : String
+	{method} +listUsers ( model : Model , request : HttpServletRequest ) : String
+	{method} +lockContent ( id : Long , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +newContent ( model : Model ) : String
+	{method} +newPhilosopher ( model : Model , request : HttpServletRequest ) : String
+	{method} +newSchool ( model : Model , request : HttpServletRequest ) : String
+	{method} +newUser ( model : Model ) : String
+	{method} +redirectToDashboard () : String
+	{method} +saveContent ( content : Content , philosopherId : Long , schoolId : Long , contentEn : String , lockAfterSave : boolean , redirectUrl : String , model : Model , authentication : Authentication ) : String
+	{method} +savePhilosopher ( philosopher : Philosopher , imageFile : MultipartFile , nameEn : String , biographyEn : String , birthDeathDate : String , redirectUrl : String , authentication : Authentication , redirectAttributes : RedirectAttributes ) : String
+	{method} +saveSchool ( school : School , nameEn : String , descriptionEn : String , redirectUrl : String , authentication : Authentication , redirectAttributes : RedirectAttributes ) : String
+	{method} +saveUser ( formUser : User , password : String , confirmPassword : String , model : Model , authentication : Authentication ) : String
+	{method} +unlockContent ( id : Long , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +updateUserPassword ( id : Long , newPassword : String , confirmPassword : String , model : Model , authentication : Authentication ) : String
+	{method} +uploadImage ( file : MultipartFile ) : String
+}
+
+
+class AuthApiController {
+	{field} -authenticationManager : AuthenticationManager
+	{field} -emailService : EmailService
+	{field} -jwtService : JwtService
+	{field} -languageUtil : LanguageUtil
+	{field} -rateLimitingService : RateLimitingService
+	{field} -userService : UserService
+	{field} -verificationCodeService : VerificationCodeService
+	{method} +csrf () : ResponseEntity
+	{method} -getClientIp ( req : HttpServletRequest ) : String
+	{method} +login ( body : Map , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+	{method} +logout () : ResponseEntity
+	{method} +me ( auth : Authentication , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+	{method} +register ( body : Map , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+	{method} +sendCode ( body : Map , request : HttpServletRequest ) : ResponseEntity
+	{method} -syncLanguagePreference ( user : User , request : HttpServletRequest , response : HttpServletResponse ) : void
+	{method} -toUserDto ( u : User ) : Map
+}
+
+
+class CommentApiController {
+	{field} -commentService : CommentService
+	{field} -contentService : ContentService
+	{field} -userService : UserService
+	{method} +deleteComment ( commentId : Long , authentication : Authentication ) : ResponseEntity
+	{method} +getComments ( contentId : Long ) : ResponseEntity
+	{method} +postComment ( contentId : Long , body : Map , authentication : Authentication ) : ResponseEntity
+	{method} -toCommentMap ( c : Comment ) : Map
+}
+
+
+class DataImportController {
+	{field} -dataImportService : DataImportService
+	{field} {static} -logger : Logger
+	{method} -addImportDetails ( redirectAttributes : RedirectAttributes , result : ImportResult ) : void
+	{method} +clearAllData () : ResponseEntity
+	{method} -processCsvFile ( file : MultipartFile ) : ImportResult
+	{method} +repairAuthors ( file : MultipartFile , redirectAttributes : RedirectAttributes ) : String
+	{method} +repairAuthorsApi ( file : MultipartFile ) : ResponseEntity
+	{method} +showImportPage ( model : Model ) : String
+	{method} +uploadCsvFile ( file : MultipartFile , redirectAttributes : RedirectAttributes ) : String
+	{method} +uploadCsvFileApi ( file : MultipartFile ) : ResponseEntity
+}
+
+
+class ErrorController {
+	{field} -frontendUrl : String
+	{field} {static} -logger : Logger
+	{method} -frontendBase () : String
+	{method} +handleError ( request : HttpServletRequest ) : Object
+}
+
+
+class ForumApiController {
+	{field} -forumService : ForumService
+	{field} -userService : UserService
+	{method} -badRequest ( message : String ) : ResponseEntity
+	{method} -boolValue ( value : Object ) : boolean
+	{method} -buildReplyTree ( replies : List ) : List
+	{method} -canModify ( user : User , author : User , locked : boolean ) : boolean
+	{method} +categories () : ResponseEntity
+	{method} +createReply ( id : Long , body : Map , authentication : Authentication ) : ResponseEntity
+	{method} +createThread ( body : Map , authentication : Authentication ) : ResponseEntity
+	{method} +deleteReply ( id : Long , authentication : Authentication ) : ResponseEntity
+	{method} +deleteThread ( id : Long , authentication : Authentication ) : ResponseEntity
+	{method} -excerpt ( body : String ) : String
+	{method} -forbidden ( message : String ) : ResponseEntity
+	{method} -formatTime ( time : LocalDateTime ) : String
+	{method} -isAdmin ( user : User ) : boolean
+	{method} -isEdited ( createdAt : LocalDateTime , updatedAt : LocalDateTime ) : boolean
+	{method} -isOwner ( user : User , author : User ) : boolean
+	{method} +lock ( id : Long , body : Map , authentication : Authentication ) : ResponseEntity
+	{method} -longValue ( value : Object ) : Long
+	{method} -ok ( message : String ) : ResponseEntity
+	{method} +pin ( id : Long , body : Map , authentication : Authentication ) : ResponseEntity
+	{method} -requireUser ( authentication : Authentication ) : User
+	{method} -setFlag ( id : Long , authentication : Authentication , pin : boolean , value : boolean ) : ResponseEntity
+	{method} -text ( body : Map , key : String ) : String
+	{method} +thread ( id : Long , countView : boolean ) : ResponseEntity
+	{method} +threads ( categoryId : Long , page : int , size : int ) : ResponseEntity
+	{method} -toCategoryMap ( category : ForumCategory ) : Map
+	{method} -toReplyMap ( reply : ForumReply , children : List ) : Map
+	{method} -toThreadSummary ( thread : ForumThread ) : Map
+	{method} -toUserMap ( user : User ) : Map
+	{method} -unauthorized () : ResponseEntity
+	{method} +updateReply ( id : Long , body : Map , authentication : Authentication ) : ResponseEntity
+	{method} +updateThread ( id : Long , body : Map , authentication : Authentication ) : ResponseEntity
+}
+
+
+class HealthApiController {
+	{method} +health () : ResponseEntity
+}
+
+
+class HomeController {
+	{field} {static} -SEARCH_PAGE_MAX_SIZE : int
+	{field} {static} -SEARCH_PREVIEW_LIMIT : int
+	{field} -commentService : CommentService
+	{field} -contentService : ContentService
+	{field} -forumService : ForumService
+	{field} -languageUtil : LanguageUtil
+	{field} -likeService : LikeService
+	{field} {static} -logger : Logger
+	{field} -philosopherService : PhilosopherService
+	{field} -schoolService : SchoolService
+	{field} -translationService : TranslationService
+	{field} -userService : UserService
+	{method} -excerpt ( body : String ) : String
+	{method} +getContentById ( contentId : Long , authentication : Authentication , request : HttpServletRequest ) : ResponseEntity
+	{method} +getMoreContents ( page : int , size : int ) : ResponseEntity
+	{method} +getMorePhilosopherContents ( philosopherId : Long , page : int , size : int , request : HttpServletRequest ) : ResponseEntity
+	{method} +getPhilosopherData ( philosopherId : Long , request : HttpServletRequest ) : ResponseEntity
+	{method} +getPhilosopherImage ( philosopherId : Long ) : ResponseEntity
+	{method} +getPhilosopherNames ( offset : int , limit : int , request : HttpServletRequest ) : ResponseEntity
+	{method} -philosopherSortKey ( p : Philosopher ) : long
+	{method} -previewResults ( items : List ) : List
+	{method} -resolveImageVersion ( philosopher : Philosopher ) : String
+	{method} -sanitizeSearchPage ( page : int ) : int
+	{method} -sanitizeSearchQuery ( query : String ) : String
+	{method} -sanitizeSearchSize ( size : int ) : int
+	{method} +searchApi ( query : String , request : HttpServletRequest ) : ResponseEntity
+	{method} +searchPagedByCategory ( query : String , category : String , page : int , size : int , request : HttpServletRequest ) : ResponseEntity
+	{method} -sortPhilosophersByBirth ( philosophers : List ) : void
+	{method} -toThreadItems ( threads : List ) : List
+}
+
+
+class LanguageController {
+	{field} -languageUtil : LanguageUtil
+	{field} {static} -logger : Logger
+	{field} -translationService : TranslationService
+	{field} -userService : UserService
+	{method} +getCurrentLanguage ( request : HttpServletRequest ) : Map
+	{method} -isValidLanguageCode ( lang : String ) : boolean
+	{method} +setLanguage ( lang : String , request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication ) : Map
+	{method} -setLanguageInternal ( lang : String , request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication ) : void
+	{method} +switchLanguage ( lang : String , request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication ) : String
+}
+
+
+class LikeApiController {
+	{field} -likeService : LikeService
+	{field} {static} -logger : Logger
+	{field} -userService : UserService
+	{method} +checkLikeStatus ( entityType : String , entityId : Long , authentication : Authentication ) : ResponseEntity
+	{method} +getLikeCount ( entityType : String , entityId : Long ) : ResponseEntity
+	{method} +toggleLike ( entityType : String , entityId : Long , authentication : Authentication ) : ResponseEntity
+}
+
+
+class SchoolApiController {
+	{field} -languageUtil : LanguageUtil
+	{field} -schoolService : SchoolService
+	{field} -translationService : TranslationService
+	{method} +getAllSchoolNameNodes ( request : HttpServletRequest ) : ResponseEntity
+	{method} +getChildSchools ( parentId : Long , request : HttpServletRequest ) : ResponseEntity
+	{method} +getMoreSchoolContents ( schoolId : Long , page : int , size : int , request : HttpServletRequest ) : ResponseEntity
+	{method} +getSchoolAncestry ( id : Long ) : ResponseEntity
+	{method} +getSchoolDetail ( id : Long , lang : String , request : HttpServletRequest ) : ResponseEntity
+}
+
+
+class SchoolDetailDTO {
+	{field} +description : String
+	{field} +displayName : String
+	{field} +id : Long
+	{field} +name : String
+	{field} +nameEn : String
+	{field} +parentId : Long
+}
+
+
+class SchoolNameNodeDTO {
+	{field} +displayName : String
+	{field} +hasChildren : boolean
+	{field} +id : Long
+	{field} +name : String
+	{field} +nameEn : String
+	{field} +parentId : Long
+	{field} +sortKey : String
+}
+
+
+class SchoolNodeDTO {
+	{field} +displayName : String
+	{field} +hasChildren : boolean
+	{field} +id : Long
+	{field} +name : String
+	{field} +nameEn : String
+	{field} +parentId : Long
+}
+
+
+class UserProfileApiController {
+	{field} -commentService : CommentService
+	{field} -contentService : ContentService
+	{field} -languageUtil : LanguageUtil
+	{field} -likeService : LikeService
+	{field} {static} -logger : Logger
+	{field} -translationService : TranslationService
+	{field} -userContentEditService : UserContentEditService
+	{field} -userService : UserService
+	{method} -buildProfileResponse ( user : User , currentUser : User , request : HttpServletRequest ) : Map
+	{method} +getCurrentUser ( auth : Authentication , request : HttpServletRequest ) : ResponseEntity
+	{method} +getMyProfile ( auth : Authentication , request : HttpServletRequest ) : ResponseEntity
+	{method} +getProfile ( id : Long , auth : Authentication , request : HttpServletRequest ) : ResponseEntity
+	{method} -toCommentSummary ( c : Comment ) : Map
+	{method} -toContentSummary ( c : Content , lang : String , currentUserId : Long ) : Map
+	{method} -toMyCommentSummary ( c : Comment ) : Map
+}
+
+
+class UserProfileController {
+	{field} -commentService : CommentService
+	{field} -languageUtil : LanguageUtil
+	{field} -schoolService : SchoolService
+	{field} -translationService : TranslationService
+	{field} -userContentEditService : UserContentEditService
+	{field} -userService : UserService
+	{method} +viewUserDetails ( id : Long , model : Model , authentication : Authentication , request : HttpServletRequest ) : String
+}
+
+
+
+
+
+
+@enduml

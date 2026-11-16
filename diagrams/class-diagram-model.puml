@@ -1,0 +1,271 @@
+@startuml
+
+class Comment <<Entity>>  <<Table>>  {
+ {TableName=comments}
+--
+	{field} +@Column("body") body : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("like_count") likeCount : Integer
+	{field} +@Column("status") status : int
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +toString () : String
+}
+
+
+class Content <<Entity>>  <<Table>>  {
+ {TableName=contents}
+--
+	{field} +@Column("content") content : String
+	{field} +@Column("content_en") contentEn : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("like_count") likeCount : Integer
+	{field} +@Column("locked_at") lockedAt : LocalDateTime
+	{field} +@Column("locked_until") lockedUntil : LocalDateTime
+	{field} +@Column("order_index") orderIndex : Integer
+	{field} +@Column("status") status : int
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{field} +version : Long
+	{method} +isLocked () : boolean
+	{method} +toString () : String
+}
+
+
+class ContentTranslation <<Entity>>  <<Table>>  {
+ {TableName=contents_translation}
+--
+	{field} +@Column("content_en") contentEn : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("language_code") languageCode : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +toString () : String
+}
+
+
+enum EditStatus {
+	{field} +APPROVED
+	{field} +PENDING
+	{field} +REJECTED
+}
+
+
+enum EntityType {
+	{field} +COMMENT
+	{field} +CONTENT
+	{field} +PHILOSOPHER
+	{field} +SCHOOL
+	{field} +USER
+}
+
+
+class ForumCategory <<Entity>>  <<Table>>  {
+ {TableName=forum_categories}
+--
+	{field} +@Column("") description : String
+	{field} +@Column("description_en") descriptionEn : String
+	{field} +@Id id : Long
+	{field} +@Column("") name : String
+	{field} +@Column("name_en") nameEn : String
+	{field} +@Column("") slug : String
+	{field} +@Column("sort_order") sortOrder : int
+}
+
+
+class ForumReply <<Entity>>  <<Table>>  {
+ {TableName=forum_replies}
+--
+	{field} +@Column("") body : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+}
+
+
+class ForumThread <<Entity>>  <<Table>>  {
+ {TableName=forum_threads}
+--
+	{field} +@Column("") body : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("last_activity_at") lastActivityAt : LocalDateTime
+	{field} +@Column("") locked : boolean
+	{field} +@Column("") pinned : boolean
+	{field} +@Column("reply_count") replyCount : int
+	{field} +@Column("") title : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{field} +@Column("view_count") viewCount : int
+}
+
+
+class Like <<Entity>>  <<Table>>  {
+ {TableName=likes}
+ {TableUniqueConstraints=UniqueConstraint (columnNames=[user_id,entity_type,entity_id] )}
+--
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Column("entity_id") entityId : Long
+	{field} +@Id id : Long
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +toString () : String
+}
+
+
+class Philosopher <<Entity>>  <<Table>>  {
+ {TableName=philosophers}
+--
+	{field} +@Column("biography") bio : String
+	{field} +@Column("bio_en") bioEn : String
+	{field} +@Column("birth_year") birthYear : Integer
+	{field} +@Transient clearImageRequested : boolean
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Column("death_year") deathYear : Integer
+	{field} +@Id id : Long
+	{field} +@Column("image_content_type") imageContentType : String
+	{field} +@Column("image_data") imageData : byte[]
+	{field} +@Column("image_file_name") imageFileName : String
+	{field} +@Column("like_count") likeCount : Integer
+	{field} +@Column("") name : String
+	{field} +@Column("name_en") nameEn : String
+	{field} +@Column("nationality") nationality : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +addContent ( content : Content ) : void
+	{method} +addSchool ( school : School ) : void
+	{method} +clearImage () : void
+	{method} +getFormattedDate () : String
+	{method} +getImageUrl () : String
+	{method} +hasImage () : boolean
+	{method} +isValidName () : boolean
+	{method} +removeContent ( content : Content ) : void
+	{method} +removeSchool ( school : School ) : void
+	{method} +toString () : String
+}
+
+
+class PhilosopherTranslation <<Entity>>  <<Table>>  {
+ {TableName=philosophers_translation}
+--
+	{field} +@Column("biography_en") biographyEn : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("language_code") languageCode : String
+	{field} +@Column("name_en") nameEn : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +toString () : String
+}
+
+
+class School <<Entity>>  <<Table>>  {
+ {TableName=schools}
+--
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Column("") description : String
+	{field} +@Column("description_en") descriptionEn : String
+	{field} +@Id id : Long
+	{field} +@Column("like_count") likeCount : Integer
+	{field} +@Column("") name : String
+	{field} +@Column("name_en") nameEn : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +addChild ( child : School ) : void
+	{method} +addContent ( content : Content ) : void
+	{method} +addPhilosopher ( philosopher : Philosopher ) : void
+	{method} +isValidName () : boolean
+	{method} +removeChild ( child : School ) : void
+	{method} +removeContent ( content : Content ) : void
+	{method} +removePhilosopher ( philosopher : Philosopher ) : void
+	{method} +toString () : String
+}
+
+
+class SchoolTranslation <<Entity>>  <<Table>>  {
+ {TableName=schools_translation}
+--
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Column("description_en") descriptionEn : String
+	{field} +@Id id : Long
+	{field} +@Column("language_code") languageCode : String
+	{field} +@Column("name_en") nameEn : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} +toString () : String
+}
+
+
+class User <<Entity>>  <<Table>>  {
+ {TableName=users}
+ {TableUniqueConstraints=\n\tUniqueConstraint (columnNames=[email] )\n\tUniqueConstraint (columnNames=[username] )\n}
+--
+	{field} +@Column("admin_login_attempts") adminLoginAttempts : int
+	{field} +@Column("assigned_school_id") assignedSchoolId : Long
+	{field} +@Column("avatar_url") avatarUrl : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Column("device_type") deviceType : String
+	{field} +@Column("") email : String
+	{field} +@Column("enabled") enabled : boolean
+	{field} +@Column("first_name") firstName : String
+	{field} +@Id id : Long
+	{field} +@Column("language") language : String
+	{field} +@Column("last_name") lastName : String
+	{field} +@Column("like_count") likeCount : Integer
+	{field} +@Column("") password : String
+	{field} +@Column("role") role : String
+	{field} +@Column("theme") theme : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{field} +@Column("user_agent") userAgent : String
+	{field} +@Column("") username : String
+	{method} +getAuthorities () : Collection
+	{method} +isAccountNonExpired () : boolean
+	{method} +isAccountNonLocked () : boolean
+	{method} +isCredentialsNonExpired () : boolean
+	{method} +toString () : String
+}
+
+
+class UserContentEdit <<Entity>>  <<Table>>  {
+ {TableName=user_content_edits}
+--
+	{field} +@Column("") adminNotes : String
+	{field} +@Column("") content : String
+	{field} +@Column("") contentEn : String
+	{field} +@Column("created_at") createdAt : LocalDateTime
+	{field} +@Id id : Long
+	{field} +@Column("") title : String
+	{field} +@Column("updated_at") updatedAt : LocalDateTime
+	{method} #onCreate () : void
+	{method} #onUpdate () : void
+}
+
+
+
+
+Comment -->  Content :  @ManyToOne\ncontent
+Comment -->  User :  @ManyToOne\nuser
+Content -->  Philosopher :  @ManyToOne\nphilosopher
+Content -->  School :  @ManyToOne\nschool
+Content -->  User :  @ManyToOne\nlockedByUser
+Content -->  User :  @ManyToOne\nuser
+ContentTranslation -->  Content :  @ManyToOne\ncontent
+ForumReply -->  ForumReply :  @ManyToOne\nparent
+ForumReply -->  ForumThread :  @ManyToOne\nthread
+ForumReply -->  User :  @ManyToOne\nauthor
+ForumThread -->  ForumCategory :  @ManyToOne\ncategory
+ForumThread -->  User :  @ManyToOne\nauthor
+Like -->  EntityType :  @Column("entity_type")\nentityType
+Like -->  User :  @ManyToOne\nuser
+Philosopher "1" o-- "0..*"  Content :  @OneToMany\ncontents
+Philosopher "1" o-- "0..*"  School :  @ManyToMany\nschools
+Philosopher -->  User :  @ManyToOne\nuser
+PhilosopherTranslation -->  Philosopher :  @ManyToOne\nphilosopher
+School "1" o-- "0..*"  Content :  @OneToMany\ncontents
+School "1" o-- "0..*"  Philosopher :  @ManyToMany\nphilosophers
+School "1" o-- "0..*"  School :  @OneToMany\nchildren
+School -->  School :  @ManyToOne\nparent
+School -->  User :  @ManyToOne\nuser
+SchoolTranslation -->  School :  @ManyToOne\nschool
+UserContentEdit -->  Content :  @ManyToOne\noriginalContent
+UserContentEdit -->  EditStatus :  @Column("")\nstatus
+UserContentEdit -->  Philosopher :  @ManyToOne\nphilosopher
+UserContentEdit -->  School :  @ManyToOne\nschool
+UserContentEdit -->  User :  @ManyToOne\nuser
+
+
+@enduml

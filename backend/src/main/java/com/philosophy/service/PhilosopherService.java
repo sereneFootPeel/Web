@@ -408,34 +408,25 @@ public class PhilosopherService {
             List<Content> allContents = contentRepository.findByPhilosopherIdWithSchool(philosopherId);
 
             // 分离管理员内容和用户内容
-            List<Content> adminModeratorContents = new ArrayList<>();
+            List<Content> adminContents = new ArrayList<>();
             List<Content> userContents = new ArrayList<>();
 
             for (Content content : allContents) {
-                if (isAdminOrModerator(content.getUser())) {
-                    adminModeratorContents.add(content);
+                if (isAdmin(content.getUser())) {
+                    adminContents.add(content);
                 } else {
                     userContents.add(content);
                 }
             }
 
-            // 对管理员内容按角色优先级和点赞数排序
-            adminModeratorContents.sort((c1, c2) -> {
-                int priority1 = getUserPriority(c1.getUser());
-                int priority2 = getUserPriority(c2.getUser());
-                int roleComparison = Integer.compare(priority1, priority2);
-                if (roleComparison != 0) {
-                    return roleComparison;
-                }
-                return Integer.compare(c2.getLikeCount(), c1.getLikeCount());
-            });
+            adminContents.sort((c1, c2) -> Integer.compare(c2.getLikeCount(), c1.getLikeCount()));
 
             // 对用户内容按点赞数降序排序
             userContents.sort((c1, c2) -> Integer.compare(c2.getLikeCount(), c1.getLikeCount()));
 
             // 合并结果：先显示管理员内容，再显示用户内容
             List<Content> result = new ArrayList<>();
-            result.addAll(adminModeratorContents);
+            result.addAll(adminContents);
             result.addAll(userContents);
 
             return result;
@@ -483,20 +474,9 @@ public class PhilosopherService {
     }
 
     /**
-     * 获取用户角色优先级
-     * ADMIN = 1, 其他 = 2
-     */
-    private int getUserPriority(com.philosophy.model.User user) {
-        if (user == null) {
-            return 2;
-        }
-        return "ADMIN".equals(user.getRole()) ? 1 : 2;
-    }
-
-    /**
      * 判断用户是否为管理员
      */
-    private boolean isAdminOrModerator(com.philosophy.model.User user) {
+    private boolean isAdmin(com.philosophy.model.User user) {
         return user != null && "ADMIN".equals(user.getRole());
     }
 }

@@ -1,0 +1,155 @@
+@startuml
+
+class DataImportService {
+	{field} {static} -ANY_NUMBER_PATTERN : Pattern
+	{field} {static} -CLEAR_ALL_TARGET_TABLES : List
+	{field} {static} -FALSE_STRING_VALUES : Set
+	{field} {static} -ID_IN_OBJECT_PATTERN : Pattern
+	{field} {static} -PHILOSOPHER_SECTION_MIN_COLUMNS : int
+	{field} {static} -PURE_NUMBER_PATTERN : Pattern
+	{field} {static} -SCHOOL_SECTION_MIN_COLUMNS : int
+	{field} {static} -SUPPORTED_COMMENT_DATE_FORMATS : List
+	{field} {static} -TRUE_STRING_VALUES : Set
+	{field} {static} -USER_SECTION_MIN_COLUMNS : int
+	{field} -columnExistenceCache : ConcurrentMap
+	{field} -contentRepository : ContentRepository
+	{field} -contentTranslationRepository : ContentTranslationRepository
+	{field} -entityManager : EntityManager
+	{field} -likeRepository : LikeRepository
+	{field} {static} -logger : Logger
+	{field} -missingColumnWarnings : Set
+	{field} -passwordEncoder : PasswordEncoder
+	{field} -pendingUserSchoolAssignments : ConcurrentMap
+	{field} -philosopherRepository : PhilosopherRepository
+	{field} -philosopherTranslationRepository : PhilosopherTranslationRepository
+	{field} -schoolRepository : SchoolRepository
+	{field} -schoolTranslationRepository : SchoolTranslationRepository
+	{field} -symbolicContentIdCache : ConcurrentMap
+	{field} -tableExistenceCache : ConcurrentMap
+	{field} -transactionTemplate : TransactionTemplate
+	{field} -userContentEditRepository : UserContentEditRepository
+	{field} -userRepository : UserRepository
+	{method} -addInsertColumn ( columns : List , params : List , tableName : String , columnName : String , value : Object , context : String , required : boolean ) : boolean
+	{method} -addUpdateColumn ( assignments : List , params : List , tableName : String , columnName : String , value : Object , context : String , required : boolean ) : boolean
+	{method} -applyImportedPhilosopherImage ( philosopher : Philosopher , imageContentType : String , imageFileName : String , imageBase64 : String , philosopherId : Long ) : void
+	{method} -applyPendingUserSchoolAssignments () : void
+	{method} -bindParameters ( query : Query , params : Object[] ) : void
+	{method} -blankToNull ( raw : String ) : String
+	{method} -buildCommentRow ( fields : String[] , headerIndex : Map , contentExistsCache : Map , userLookupCache : Map , userIdExistsCache : Map ) : ParsedCommentRow
+	{method} -buildHeaderIndex ( header : String[] ) : Map
+	{method} +clearAllData () : void
+	{method} +clearAllDataInTransaction () : void
+	{method} +clearAllDataSafely () : void
+	{method} -clearTablesInOrder ( existingTables : Set ) : void
+	{method} +collectClearDataSummary () : Map
+	{method} -collectStrictClearDataSummary ( existingTables : Set ) : Map
+	{method} -contentExists ( id : Long , cache : Map ) : boolean
+	{method} -countNonAdminUsersSafely ( existingTables : Set ) : long
+	{method} -countQueryLenient ( sql : String , label : String ) : long
+	{method} -countRowsLenient ( tableName : String ) : long
+	{method} -countRowsSafely ( tableName : String ) : long
+	{method} -countRowsSafely ( existingTables : Set , tableName : String ) : long
+	{method} -deferAssignedSchoolAssignment ( user : User , sectionName : String , rowIndex : int ) : void
+	{method} -deleteForumRowsForUser ( userId : Long ) : void
+	{method} -deleteUserCascade ( userId : Long ) : void
+	{method} -ensureColumnExists ( tableName : String , columnName : String , required : boolean , context : String ) : boolean
+	{method} -ensureMinimumColumns ( fields : String[] , minColumns : int ) : String[]
+	{method} -executeUpdate ( sql : String , params : Object[] ) : int
+	{method} -extractField ( fields : String[] , headerIndex : Map , fallbackIndex : int , keys : String[] ) : String
+	{method} -findSectionByKeywords ( dataSections : Map , keywords : String[] ) : List
+	{method} -forumSection ( dataSections : Map , exactName : String , keywords : String[] ) : List
+	{method} -generateSyntheticContentId ( normalizedKey : String ) : long
+	{method} -handleUserConflictsBeforeInsert ( user : User ) : void
+	{method} -importComments ( result : ImportResult , data : List ) : void
+	{method} +importCommentsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importContentTranslations ( result : ImportResult , data : List ) : void
+	{method} +importContentTranslationsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importContents ( result : ImportResult , data : List ) : void
+	{method} +importContentsInTransaction ( result : ImportResult , data : List ) : void
+	{method} +importCsvData ( file : MultipartFile ) : ImportResult
+	{method} +importCsvData ( file : MultipartFile , clearExistingData : boolean ) : ImportResult
+	{method} -importForumCategories ( result : ImportResult , data : List ) : void
+	{method} +importForumCategoriesInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importForumReplies ( result : ImportResult , data : List ) : void
+	{method} +importForumRepliesInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importForumThreads ( result : ImportResult , data : List ) : void
+	{method} +importForumThreadsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importLikes ( result : ImportResult , data : List ) : void
+	{method} +importLikesInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importPhilosopherSchoolAssociations ( result : ImportResult , data : List ) : void
+	{method} +importPhilosopherSchoolAssociationsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importPhilosopherTranslations ( result : ImportResult , data : List ) : void
+	{method} +importPhilosopherTranslationsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importPhilosophers ( result : ImportResult , data : List ) : void
+	{method} +importPhilosophersInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importSchoolTranslations ( result : ImportResult , data : List ) : void
+	{method} +importSchoolTranslationsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importSchools ( result : ImportResult , data : List ) : void
+	{method} +importSchoolsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importUserContentEdits ( result : ImportResult , data : List ) : void
+	{method} +importUserContentEditsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -importUsers ( result : ImportResult , data : List ) : void
+	{method} +importUsersInTransaction ( result : ImportResult , data : List ) : void
+	{method} -insertUserRecord ( user : User ) : int
+	{method} -isHeaderRow ( fields : String[] ) : boolean
+	{method} -isRowEmpty ( fields : String[] ) : boolean
+	{method} -isUserHeaderRow ( fields : String[] ) : boolean
+	{method} -normalizeHeaderKey ( header : String ) : String
+	{method} -normalizeSymbolicContentId ( raw : String ) : String
+	{method} -nullableCsvField ( value : String ) : String
+	{method} -parseBooleanFlexible ( raw : String ) : Boolean
+	{method} -parseContentIdentifier ( raw : String ) : Long
+	{method} -parseCsvFile ( file : MultipartFile ) : Map
+	{method} -parseCsvLine ( line : String ) : String[]
+	{method} -parseDateTimeFlexible ( raw : String ) : LocalDateTime
+	{method} -parseIdFromValue ( raw : String ) : Long
+	{method} -parseInteger ( raw : String ) : Integer
+	{method} -querySingleLong ( sql : String , params : Object[] ) : Long
+	{method} -recordFailureDetail ( result : ImportResult , sectionName : String , rowIndex : int , fields : String[] , reason : String , e : Exception ) : void
+	{method} +repairAuthorsFromSimpleCsv ( file : MultipartFile ) : ImportResult
+	{method} +repairContentAuthorsFromCsv ( file : MultipartFile ) : ImportResult
+	{method} -resolveExistingTablesForClearOperation () : Set
+	{method} -resolveImportedImageContentType ( imageContentType : String , imageFileName : String ) : String
+	{method} -resolveImportedImageFileName ( imageFileName : String ) : String
+	{method} -resolvePhilosopherBioColumn () : String
+	{method} -resolveUserIdentifier ( raw : String , required : boolean , fieldName : String , userLookupCache : Map , userIdExistsCache : Map ) : Long
+	{method} -resolveUserIdentifierInternal ( raw : String , userLookupCache : Map , userIdExistsCache : Map ) : Long
+	{method} -safeDeleteNonAdminUsers ( existingTables : Set ) : void
+	{method} -safeDeleteTable ( existingTables : Set , tableName : String , description : String ) : void
+	{method} -sanitizeField ( value : String ) : String
+	{method} -shouldSilentlySkipNonUserRow ( fields : String[] ) : boolean
+	{method} -tableColumnExists ( tableName : String , columnName : String ) : boolean
+	{method} -tableExists ( tableName : String ) : boolean
+	{method} -updateContentAssociations ( result : ImportResult , data : List ) : void
+	{method} +updateContentAssociationsInTransaction ( result : ImportResult , data : List ) : void
+	{method} -updateQuoteState ( inQuotes : boolean , line : String ) : boolean
+	{method} -userExists ( id : Long , cache : Map ) : boolean
+	{method} -valueOrZero ( value : Integer ) : int
+	{method} -verifyClearDataSummaryIsEmpty ( summary : Map ) : void
+}
+
+
+class ImportResult {
+	{field} {static} -MAX_FAILURE_DETAILS_PER_SECTION : int
+	{field} -failureDetails : Map
+	{field} +message : String
+	{field} +success : boolean
+	{field} +totalFailed : int
+	{field} +totalImported : int
+	{method} +addFailureDetail ( tableName : String , detail : String ) : void
+	{method} +addResult ( tableName : String , success : int , failed : int ) : void
+}
+
+
+class ImportStats {
+	{field} -failed : int
+	{field} -success : int
+}
+
+
+
+
+ImportResult "1" o-- "0..*"  ImportStats : results
+
+
+@enduml

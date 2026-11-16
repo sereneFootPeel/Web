@@ -11,8 +11,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,25 +47,6 @@ class CommentServiceSanitizationTest {
         ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
         verify(commentRepository).save(captor.capture());
         assertEquals("hello ＜script＞alert(1)＜/script＞ world", captor.getValue().getBody());
-    }
-
-    @Test
-    void saveReplyReplacesAngleBracketsBeforePersisting() {
-        Content content = new Content();
-        content.setId(1L);
-        Comment parent = new Comment();
-        parent.setId(9L);
-        parent.setContent(content);
-        User user = new User();
-        user.setId(3L);
-        when(commentRepository.findById(9L)).thenReturn(Optional.of(parent));
-        when(commentRepository.save(any(Comment.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        commentService.saveReply(9L, user, "reply with <tag>");
-
-        ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
-        verify(commentRepository).save(captor.capture());
-        assertEquals("reply with ＜tag＞", captor.getValue().getBody());
     }
 
     @Test
