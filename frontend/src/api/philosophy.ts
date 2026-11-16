@@ -81,7 +81,18 @@ export type PhilosopherData = {
     likeCount: number
     isLiked?: boolean
     commentCount: number
-    school?: { id: number; displayName: string }
+    school?: {
+      id: number
+      displayName: string
+      name?: string
+      nameEn?: string | null
+      parent?: {
+        id: number
+        displayName: string
+        name?: string
+        nameEn?: string | null
+      } | null
+    }
   }>
   hasMore?: boolean
 }

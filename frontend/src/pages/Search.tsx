@@ -321,7 +321,7 @@ export function Search() {
               onToggle={() => toggleSection('contents')}
             >
               {results.contents.map((item) => (
-                <ContentCard key={item.id} item={item} showSchool={true} showLikeButton={true} t={t} />
+                <ContentCard key={item.id} item={item} showLikeButton={true} t={t} />
               ))}
               {results.contents.length < totals.contents && (
                 <div ref={contentSentinelRef} className="flex min-h-8 items-center justify-center pt-1">

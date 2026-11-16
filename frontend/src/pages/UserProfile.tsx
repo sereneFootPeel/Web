@@ -213,7 +213,7 @@ export function UserProfile() {
           {likedContents.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {likedContents.map((c) => (
-                <ContentCard key={c.id} item={{ ...c, isLiked: true }} showSchool={true} showLikeButton={true} onLikeToggle={refreshLikedInProfile} t={t} />
+                <ContentCard key={c.id} item={{ ...c, isLiked: true }} showLikeButton={true} onLikeToggle={refreshLikedInProfile} t={t} />
               ))}
             </div>
           ) : (

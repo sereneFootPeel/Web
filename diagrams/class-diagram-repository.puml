@@ -135,6 +135,8 @@ interface SchoolRepository {
 	{method}  {abstract} +existsByName ( name : String ) : boolean
 	{method}  {abstract} +existsByParentId ( parentId : Long ) : boolean
 	{method}  {abstract} +findByName ( name : String ) : Optional
+	{method}  {abstract} +findByNameAndParentId ( name : String , parentId : Long ) : Optional
+	{method}  {abstract} +findByNameAndParentIsNull ( name : String ) : Optional
 	{method}  {abstract} +findByNameContainingIgnoreCase ( name : String ) : List
 	{method}  {abstract} +findByParentId ( parentId : Long ) : List
 	{method}  {abstract} +findByParentIsNull () : List

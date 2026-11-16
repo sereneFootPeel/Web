@@ -327,7 +327,7 @@ export function Schools() {
             ) : contents.length > 0 ? (
               <div className="space-y-4">
                 {contents.map((item) => (
-                  <ContentCard key={item.id} item={item} showSchool={true} showLikeButton={true} t={t} />
+                  <ContentCard key={item.id} item={item} showLikeButton={true} t={t} />
                 ))}
                 {hasMore && (
                   <div ref={loadMoreSentinelRef} className="flex min-h-8 items-center justify-center">

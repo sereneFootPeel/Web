@@ -245,6 +245,7 @@ class SchoolService {
 	{field} -philosopherRepository : PhilosopherRepository
 	{field} -schoolRepository : SchoolRepository
 	{field} -schoolTranslationRepository : SchoolTranslationRepository
+	{method} -assertNameAvailableUnderParent ( name : String , parent : School , selfId : Long ) : void
 	{method} -collectSchoolIdsWithAncestors ( school : School , schoolIds : List ) : void
 	{method} -collectSchoolIdsWithDescendants ( school : School , schoolIds : List ) : void
 	{method} +countSchools () : Long

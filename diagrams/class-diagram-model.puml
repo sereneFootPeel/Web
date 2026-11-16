@@ -157,6 +157,7 @@ class PhilosopherTranslation <<Entity>>  <<Table>>  {
 
 class School <<Entity>>  <<Table>>  {
  {TableName=schools}
+ {TableUniqueConstraints=UniqueConstraint (columnNames=[parent_id,name],name=[uk_schools_parent_name] )}
 --
 	{field} +@Column("created_at") createdAt : LocalDateTime
 	{field} +@Column("") description : String

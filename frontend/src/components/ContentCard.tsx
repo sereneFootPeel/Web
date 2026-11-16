@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { fetchWithCredentials } from '../api/client'
 import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
+import { useSchoolIndex } from '../hooks/useSchoolIndex'
+import type { SchoolNode } from '../api/philosophy'
 
 export type ContentCardData = {
   id: number
@@ -37,8 +39,9 @@ type ContentCardProps = {
   showLikeButton?: boolean
   onLikeToggle?: (contentId: number, isLiked: boolean, likeCount: number) => void
   t?: (zh: string, en: string) => string
-  showSchool?: boolean
 }
+
+type SchoolLabel = NonNullable<ContentCardData['school']> | NonNullable<NonNullable<ContentCardData['school']>['parent']>
 
 function getLocalizedName(
   entity: { displayName?: string; name?: string; nameEn?: string | null } | null | undefined,
@@ -54,20 +57,55 @@ function getLocalizedText(data: ContentCardData, language: 'zh' | 'en') {
   return data.content || data.contentEn || ''
 }
 
+function lineageLabel(
+  school: { displayName?: string; name?: string; nameEn?: string | null },
+  language: 'zh' | 'en',
+) {
+  if (language === 'en') return school.nameEn || school.displayName || school.name || ''
+  return school.name || school.displayName || school.nameEn || ''
+}
+
+function schoolLineage(
+  school: ContentCardData['school'],
+  byId: Map<number, SchoolNode>,
+): SchoolLabel[] {
+  if (!school) return []
+
+  if (school.id != null && byId.has(school.id)) {
+    const chain: SchoolNode[] = []
+    const seen = new Set<number>()
+    let current: SchoolNode | undefined = byId.get(school.id)
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id)
+      chain.push(current)
+      current = current.parentId != null ? byId.get(current.parentId) : undefined
+    }
+    return chain.reverse()
+  }
+
+  const fallback: SchoolLabel[] = []
+  if (school.parent) fallback.push(school.parent)
+  fallback.push(school)
+  return fallback
+}
+
 export function ContentCard({
   item,
   showLikeButton = false,
   onLikeToggle,
   t = (zh) => zh,
-  showSchool = false,
 }: ContentCardProps) {
   const { language } = useLanguage()
   const { authenticated } = useAuth()
   const navigate = useNavigate()
+  const schoolsById = useSchoolIndex()
   const showLike = showLikeButton && authenticated
   const [isLiked, setIsLiked] = useState(item.isLiked ?? false)
   const [loading, setLoading] = useState(false)
   const localizedText = getLocalizedText(item, language).trim()
+  const lineage = schoolLineage(item.school, schoolsById)
+    .map((school) => ({ school, label: lineageLabel(school, language) }))
+    .filter((entry) => entry.label)
 
   const handleCardClick = () => {
     navigate(`/content/${item.id}`)
@@ -106,39 +144,30 @@ export function ContentCard({
     >
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap gap-2">
-            {item.school?.parent && (
-              item.school.parent.id != null ? (
-                <Link
-                  to={`/schools?schoolId=${item.school.parent.id}`}
-                  className="text-xs hover:underline"
-                  style={{ color: 'var(--text-primary)' }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {getLocalizedName(item.school.parent, language)}
-                </Link>
-              ) : (
-                <span className="text-xs" style={{ color: 'var(--text-primary)' }}>
-                  {getLocalizedName(item.school.parent, language)}
-                </span>
-              )
-            )}
-            {(showSchool || item.school?.parent) && item.school && (
-              item.school.id != null ? (
-                <Link
-                  to={`/schools?schoolId=${item.school.id}`}
-                  className="text-xs hover:underline"
-                  style={{ color: 'var(--text-primary)' }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {getLocalizedName(item.school, language)}
-                </Link>
-              ) : (
-                <span className="text-xs" style={{ color: 'var(--text-primary)' }}>
-                  {getLocalizedName(item.school, language)}
-                </span>
-              )
-            )}
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            {lineage.map(({ school, label }, index) => (
+              <span key={school.id ?? `${label}-${index}`} className="inline-flex items-center gap-1.5">
+                {index > 0 ? (
+                  <span className="text-xs" style={{ color: 'var(--text-tertiary)' }} aria-hidden="true">
+                    ·
+                  </span>
+                ) : null}
+                {school.id != null ? (
+                  <Link
+                    to={`/schools?schoolId=${school.id}`}
+                    className="text-xs hover:underline"
+                    style={{ color: 'var(--text-primary)' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {label}
+                  </Link>
+                ) : (
+                  <span className="text-xs" style={{ color: 'var(--text-primary)' }}>
+                    {label}
+                  </span>
+                )}
+              </span>
+            ))}
           </div>
         </div>
         {showLike && (

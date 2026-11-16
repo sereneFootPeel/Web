@@ -287,16 +287,13 @@ export function Philosophers() {
                     title: c.title,
                     content: c.content,
                     likeCount: c.likeCount,
-                    school: c.school
-                      ? { id: c.school.id, displayName: c.school.displayName }
-                      : null,
+                    school: c.school ?? null,
                     philosopher: {
                       id: selected.id,
                       displayName: selected.displayName,
                       dateRange: selected.dateRange,
                     },
                   }}
-                  showSchool={true}
                   showLikeButton={true}
                 />
               ))}
