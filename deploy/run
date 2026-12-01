@@ -56,6 +56,10 @@ extract_asset_from_index() {
 
 cleanup_generated_repo_files() {
   rm -f "$BACKEND_PID_FILE"
+  # build_backend marks mvnw executable. That mode bit is not a content change.
+  if git diff --summary -- backend/mvnw 2>/dev/null | grep -q 'mode change'; then
+    git checkout -- backend/mvnw
+  fi
 }
 
 sync_repository() {
