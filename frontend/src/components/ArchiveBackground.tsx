@@ -98,11 +98,6 @@ function waveShape(row: number, lane: number, phase: number) {
   return primary * 0.75 + secondary * 0.25
 }
 
-/** 镜头里越靠右，这个值越大。由画面投影粗略拟合。 */
-function screenRight(row: number, lane: number) {
-  return row * 0.086 + lane * 0.44
-}
-
 const HOLD_SECONDS = 2.1
 /**
  * 收回时长。曲线用匀速线性（见 fadeCurve）：整段斜率一致，没有任何一段比别处陡，
@@ -433,10 +428,6 @@ export function ArchiveBackground() {
     const geometries: THREE.BufferGeometry[] = []
     const materials: THREE.Material[] = []
     const dummy = new THREE.Object3D()
-    const rayNear = new THREE.Vector3()
-    const rayFar = new THREE.Vector3()
-    let viewRight = 4
-    let viewLeft = 1
     let lastFrame = performance.now()
     let running = true
     let animationId = 0
@@ -472,35 +463,6 @@ export function ArchiveBackground() {
       camera.aspect = width / height
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(verticalSpan(width, height) / (2 * DISTANCE)))
       camera.updateProjectionMatrix()
-      measureView()
-    }
-
-    const planeRight = (ndcX: number, ndcY: number) => {
-      rayNear.set(ndcX, ndcY, 0).unproject(camera)
-      rayFar.set(ndcX, ndcY, 1).unproject(camera)
-      const dirY = rayFar.y - rayNear.y
-      if (Math.abs(dirY) < 1e-5) return null
-      const t = (-4.6 - rayNear.y) / dirY
-      if (t < 0) return null
-      const x = rayNear.x + (rayFar.x - rayNear.x) * t
-      const z = rayNear.z + (rayFar.z - rayNear.z) * t
-      return screenRight(z / ROW_SPACING + 15.5, x / COLUMN_SPACING + 2)
-    }
-
-    const measureView = () => {
-      camera.updateMatrixWorld()
-      let right = -Infinity
-      let left = Infinity
-      for (const ndcY of [-0.85, 0, 0.85]) {
-        const atRight = planeRight(1, ndcY)
-        const atLeft = planeRight(-1, ndcY)
-        if (atRight !== null) right = Math.max(right, atRight)
-        if (atLeft !== null) left = Math.min(left, atLeft)
-      }
-      if (right > left && Number.isFinite(right) && Number.isFinite(left)) {
-        viewRight = right
-        viewLeft = left
-      }
     }
 
     const place = (time: number) => {
@@ -523,7 +485,6 @@ export function ArchiveBackground() {
       const time = (now - started) / 1000
       const dt = Math.min(0.05, (now - lastFrame) / 1000)
       lastFrame = now
-      measureView()
       stepOnce(now)
       place(time)
       const wantGlow = time < glowUntil ? 1 : 0
