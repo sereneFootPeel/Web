@@ -94,7 +94,7 @@ class LanguageUtil {
 	{field} {static} -logger : Logger
 	{field} -userService : UserService
 	{method} +getLanguage ( request : HttpServletRequest ) : String
-	{method} -getLanguageFromCookie ( request : HttpServletRequest ) : String
+	{method} +getLanguageFromCookie ( request : HttpServletRequest ) : String
 	{method} +getLanguageFromSession ( request : HttpServletRequest ) : String
 	{method} +setLanguage ( request : HttpServletRequest , language : String ) : void
 }

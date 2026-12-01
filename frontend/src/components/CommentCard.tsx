@@ -1,5 +1,5 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 export type CommentCardData = {
   id: number
@@ -37,8 +37,17 @@ export function CommentCard({
   className = '',
   style,
 }: CommentCardProps) {
+  const navigate = useNavigate()
   const resolvedAuthor = authorName ?? comment.user?.username ?? fallbackAuthor
-  const wrapperClass = `group relative rounded-lg ${compact ? 'p-3' : 'p-4'} ${className}`.trim()
+  const wrapperClass = `group relative rounded-lg ${compact ? 'p-3' : 'p-4'} ${linkTo ? 'cursor-pointer' : ''} ${className}`.trim()
+
+  const openLink = () => {
+    if (linkTo) navigate(linkTo)
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter') openLink()
+  }
 
   const body = (
     <div className={canDelete ? 'pr-8' : ''}>
@@ -60,14 +69,15 @@ export function CommentCard({
   )
 
   return (
-    <div className={wrapperClass} style={style}>
-      {linkTo ? (
-        <Link to={linkTo} className="block hover:opacity-90">
-          {body}
-        </Link>
-      ) : (
-        body
-      )}
+    <div
+      className={wrapperClass}
+      style={style}
+      role={linkTo ? 'button' : undefined}
+      tabIndex={linkTo ? 0 : undefined}
+      onClick={linkTo ? openLink : undefined}
+      onKeyDown={linkTo ? handleKeyDown : undefined}
+    >
+      <div className={linkTo ? 'hover:opacity-90' : undefined}>{body}</div>
       {canDelete && onDelete && (
         <button
           type="button"

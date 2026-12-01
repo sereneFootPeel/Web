@@ -66,7 +66,9 @@ export function Footer() {
           }}
         >
           <div
-            data-page-surface
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('搜索', 'Search')}
             className="search-modal-panel fixed bottom-0 left-1/2 w-full sm:w-2/3 rounded-t-2xl shadow-2xl max-h-[80vh] overflow-y-auto"
             style={{
               backgroundColor: 'var(--bg-primary)',

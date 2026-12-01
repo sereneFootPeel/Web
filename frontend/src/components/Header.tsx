@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
+import { loginPathFromHere } from '../utils/returnPath'
 
 const navItems = [
   { path: '/philosophers', labelZh: '哲学家', labelEn: 'Philosophers', icon: 'fa-users' },
@@ -67,7 +68,7 @@ export function Header() {
                 </>
               ) : (
                 <Link
-                  to="/login"
+                  to={loginPathFromHere(location)}
                   className="px-3 py-3 rounded-md text-sm font-medium hover:opacity-80 transition-colors"
                   style={{ color: 'var(--text-secondary)' }}
                 >

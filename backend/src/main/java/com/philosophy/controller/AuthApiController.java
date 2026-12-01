@@ -236,12 +236,23 @@ public class AuthApiController {
             return;
         }
         String language = user.getLanguage();
-        if (!"en".equals(language) && !"zh".equals(language)) {
+        String cookieLanguage = languageUtil.getLanguageFromCookie(request);
+        if ("en".equals(cookieLanguage) || "zh".equals(cookieLanguage)) {
+            language = cookieLanguage;
+            if (!cookieLanguage.equals(user.getLanguage())) {
+                user.setLanguage(cookieLanguage);
+                userService.updateUser(user);
+            }
+        } else if (!"en".equals(language) && !"zh".equals(language)) {
             language = languageUtil.getLanguage(request);
+            if (!"en".equals(language) && !"zh".equals(language)) {
+                language = "zh";
+            }
             user.setLanguage(language);
             userService.updateUser(user);
         }
 
+        languageUtil.setLanguage(request, language);
         Cookie languageCookie = new Cookie("philosophy_language", language);
         languageCookie.setPath("/");
         languageCookie.setMaxAge(30 * 24 * 60 * 60);

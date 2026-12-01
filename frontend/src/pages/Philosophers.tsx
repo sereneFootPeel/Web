@@ -2,8 +2,10 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { buildVersionedImageUrl, philosophyApi, type PhilosopherNameItem, type PhilosopherData } from '../api/philosophy'
 import { ContentCard } from '../components/ContentCard'
+import { useLanguage } from '../contexts/LanguageContext'
 
 export function Philosophers() {
+  const { t } = useLanguage()
   const [searchParams, setSearchParams] = useSearchParams()
   const philosopherId = searchParams.get('philosopherId')
   const [names, setNames] = useState<PhilosopherNameItem[]>([])
@@ -313,8 +315,8 @@ export function Philosophers() {
             onClick={() => navigatePhilosopher(-1)}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 touch-manipulation"
             style={{ backgroundColor: 'var(--color-primary)', color: 'black' }}
-            title="上一位哲学家"
-            aria-label="上一位哲学家"
+            title={t('上一位哲学家', 'Previous philosopher')}
+            aria-label={t('上一位哲学家', 'Previous philosopher')}
           >
             <i className="fa fa-chevron-up text-lg sm:text-xl" aria-hidden="true" />
           </button>
@@ -323,8 +325,8 @@ export function Philosophers() {
             onClick={() => navigatePhilosopher(1)}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 touch-manipulation"
             style={{ backgroundColor: 'var(--color-primary)', color: 'black' }}
-            title="下一位哲学家"
-            aria-label="下一位哲学家"
+            title={t('下一位哲学家', 'Next philosopher')}
+            aria-label={t('下一位哲学家', 'Next philosopher')}
           >
             <i className="fa fa-chevron-down text-lg sm:text-xl" aria-hidden="true" />
           </button>

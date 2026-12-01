@@ -43,6 +43,56 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+/* 页面右侧滚动条默认不占位、不显示；滚轮和键盘滚动仍然可用。
+   放在 base 层，避免盖掉组件上自己的滚动条设置。 */
+@layer base {
+  html {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  body * {
+    scrollbar-width: auto;
+    -ms-overflow-style: auto;
+  }
+}
+
+html::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.overlay-scrollbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 14px;
+}
+
+.overlay-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 6px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.38);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.overlay-scrollbar-thumb.is-visible {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .overlay-scrollbar {
+    display: none;
+  }
+}
+
 /* 导航链接 */
 .nav-link {
   color: var(--text-secondary);
@@ -209,6 +259,12 @@ input:focus, textarea:focus, select:focus {
   outline: none;
   border-color: #111827;
   box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.3);
+}
+
+textarea.comment-input:focus {
+  outline: none;
+  border-color: var(--border-primary);
+  box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.28);
 }
 
 /* 标题 */

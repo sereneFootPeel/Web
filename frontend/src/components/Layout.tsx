@@ -4,6 +4,7 @@ import { Footer } from './Footer'
 import { WaterScene } from './WaterScene'
 import { ArchiveBackground } from './ArchiveBackground'
 import { PageCursorDots } from './PageCursorDots'
+import { OverlayScrollbar } from './OverlayScrollbar'
 
 export function Layout() {
   const location = useLocation()
@@ -49,6 +50,7 @@ export function Layout() {
         )}
       </div>
       <PageCursorDots />
+      <OverlayScrollbar />
     </>
   )
 }

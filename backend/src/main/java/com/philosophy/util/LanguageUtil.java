@@ -42,18 +42,18 @@ public class LanguageUtil {
         }
         
         HttpSession session = request.getSession(false);
-        String language = session != null ? (String) session.getAttribute("language") : null;
-        
-        // 如果Session中已有语言设置，直接返回
-        if (language != null && !language.trim().isEmpty()) {
-            return language;
-        }
 
-        language = getLanguageFromCookie(request);
+        // 用户点过的语言写在 Cookie 里，优先于 Session 里按 IP 缓存的默认值。
+        String language = getLanguageFromCookie(request);
         if (language != null) {
             if (session != null) {
                 session.setAttribute("language", language);
             }
+            return language;
+        }
+
+        language = session != null ? (String) session.getAttribute("language") : null;
+        if (language != null && !language.trim().isEmpty()) {
             return language;
         }
 
@@ -127,7 +127,7 @@ public class LanguageUtil {
         }
     }
 
-    private String getLanguageFromCookie(HttpServletRequest request) {
+    public String getLanguageFromCookie(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
             return null;

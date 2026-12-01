@@ -202,7 +202,15 @@ public class SecurityConfig {
                 // 从数据库读取用户的语言偏好并设置到Session和Cookie
                 try {
                     String userLanguage = user.getLanguage();
-                    
+                    String cookieLanguage = languageUtil.getLanguageFromCookie(request);
+                    if ("en".equals(cookieLanguage) || "zh".equals(cookieLanguage)) {
+                        userLanguage = cookieLanguage;
+                        if (!cookieLanguage.equals(user.getLanguage())) {
+                            user.setLanguage(cookieLanguage);
+                            userService.updateUser(user);
+                        }
+                    }
+
                     // 如果用户没有设置语言偏好，根据IP地址判断默认语言
                     if (userLanguage == null || userLanguage.trim().isEmpty()) {
                         boolean isForeign = ipLocationService.isForeignIp(request);

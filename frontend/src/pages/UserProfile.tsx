@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchWithCredentials } from '../api/client'
 import { useLanguage } from '../contexts/LanguageContext'
 import { useAuth } from '../contexts/AuthContext'
+import { useDialog } from '../contexts/DialogContext'
 import { ContentCard } from '../components/ContentCard'
 import { apiDeleteComment } from '../api/philosophy'
 import { CommentCard } from '../components/CommentCard'
@@ -38,6 +39,7 @@ export function UserProfile() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { language, setLanguage, t } = useLanguage()
+  const { alert, confirm } = useDialog()
   const { logout, user } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -135,7 +137,7 @@ export function UserProfile() {
   const handleDeleteComment = async (commentId: number, e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!window.confirm(t('确定要删除这条评论吗？', 'Are you sure you want to delete this comment?'))) return
+    if (!(await confirm(t('删除这条评论？', 'Delete this comment?')))) return
     try {
       await apiDeleteComment(commentId)
       setProfile((p) => {
@@ -143,7 +145,7 @@ export function UserProfile() {
         return { ...p, myComments: p.myComments.filter((c) => c.id !== commentId), commentCount: Math.max(0, (p.commentCount ?? 0) - 1) }
       })
     } catch (err) {
-      alert(err instanceof Error ? err.message : t('删除失败', 'Delete failed'))
+      await alert(err instanceof Error ? err.message : t('删除失败', 'Delete failed'))
     }
   }
 

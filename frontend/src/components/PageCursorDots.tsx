@@ -36,9 +36,15 @@ function edgeAlpha(dist: number) {
   return x * x * (3 - 2 * x)
 }
 
+/** 确认框、搜索框这类弹窗不铺点阵，底下的页面面板也不跟着亮。 */
+function overPopup(el: Element) {
+  return Boolean(el.closest('[role="dialog"], [aria-modal="true"], .search-modal-panel'))
+}
+
 function onPage(x: number, y: number) {
   const el = document.elementFromPoint(x, y)
-  return Boolean(el?.closest('[data-page-surface]'))
+  if (!el || overPopup(el)) return false
+  return Boolean(el.closest('[data-page-surface]'))
 }
 
 function inside(surface: Surface, x: number, y: number) {
@@ -69,6 +75,7 @@ export function PageCursorDots() {
   useEffect(() => {
     const sync = () => {
       const next = [...document.querySelectorAll<HTMLElement>('[data-page-surface]')]
+        .filter((host) => !overPopup(host))
       setHosts((prev) => {
         if (prev.length === next.length && prev.every((host, index) => host === next[index])) return prev
         return next

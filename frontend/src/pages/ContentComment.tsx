@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { philosophyApi, apiDeleteComment, apiPostComment } from '../api/philosophy'
-import { fetchWithCredentials } from '../api/client'
 import { useAuth } from '../contexts/AuthContext'
+import { useDialog } from '../contexts/DialogContext'
 import { useLanguage } from '../contexts/LanguageContext'
 import { CommentCard } from '../components/CommentCard'
+import { ContentCard } from '../components/ContentCard'
 
 type ContentData = {
   id: number
@@ -37,15 +38,13 @@ export function ContentComment() {
   const navigate = useNavigate()
   const { authenticated, user } = useAuth()
   const { language, t } = useLanguage()
+  const { confirm } = useDialog()
   const [content, setContent] = useState<ContentData | null>(null)
   const [comments, setComments] = useState<CommentItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [commentText, setCommentText] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [likeLoading, setLikeLoading] = useState(false)
-  const [isLiked, setIsLiked] = useState(false)
-  const [likeCount, setLikeCount] = useState(0)
 
   const contentId = id ? parseInt(id, 10) : NaN
 
@@ -64,8 +63,6 @@ export function ContentComment() {
       ])
       if (contentRes.success && contentRes.content) {
         setContent(contentRes.content)
-        setIsLiked(contentRes.content.isLiked)
-        setLikeCount(contentRes.content.likeCount)
       } else {
         setError(t('内容不存在', 'Content not found'))
       }
@@ -114,34 +111,12 @@ export function ContentComment() {
     }
   }
 
-  const handleLike = async (e: MouseEvent) => {
-    e.stopPropagation()
-    if (likeLoading) return
-    setLikeLoading(true)
-    try {
-      const res = await fetchWithCredentials('/api/likes/toggle', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `entityType=CONTENT&entityId=${contentId}`,
-      })
-      const data = await res.json()
-      if (data.success) {
-        setIsLiked(data.isLiked)
-        setLikeCount(data.likeCount)
-      } else if (data.message === '请先登录' || data.message?.includes('login')) {
-        navigate(`/login?redirect=${encodeURIComponent(`/content/${contentId}`)}`)
-      }
-    } finally {
-      setLikeLoading(false)
-    }
-  }
-
   const canDeleteComment = (commentUserId?: number) => !!user && (user.role === 'ADMIN' || user.id === commentUserId)
 
   const handleDeleteComment = async (commentId: number, e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!window.confirm(t('确定要删除这条评论吗？', 'Are you sure you want to delete this comment?'))) return
+    if (!(await confirm(t('删除这条评论？', 'Delete this comment?')))) return
     try {
       await apiDeleteComment(commentId)
       await loadData()
@@ -165,8 +140,6 @@ export function ContentComment() {
       return s
     }
   }
-
-  const localizedContent = language === 'en' && content?.contentEn ? content.contentEn : (content?.content ?? '')
 
   if (loading) {
     return (
@@ -212,84 +185,9 @@ export function ContentComment() {
         {t('返回', 'Back')}
       </button>
 
-      <article
-        className="rounded-lg border p-5 mb-8 relative"
-        style={{ borderColor: 'var(--border-primary)', background: 'var(--bg-primary)' }}
-      >
-        <div className="flex items-start">
-          <div className={`flex-1 min-w-0 w-full ${authenticated ? 'pr-14' : ''}`}>
-            {content.school && (
-              <div className="flex flex-wrap gap-2 mb-2">
-                {content.school.parent?.id != null && (
-                  <Link
-                    to={`/schools?schoolId=${content.school.parent.id}`}
-                    className="text-xs hover:underline"
-                    style={{ color: '#374151' }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {content.school.parent.displayName}
-                  </Link>
-                )}
-                {content.school.id != null && (
-                  <Link
-                    to={`/schools?schoolId=${content.school.id}`}
-                    className="text-xs hover:underline"
-                    style={{ color: '#374151' }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {content.school.displayName}
-                  </Link>
-                )}
-              </div>
-            )}
-            {content.title && (
-              <h1 className="text-xl font-semibold mb-2" style={{ color: '#111827' }}>
-                {content.title}
-              </h1>
-            )}
-            <p className="whitespace-pre-wrap text-[15px]" style={{ color: '#374151' }}>
-              {localizedContent || t('暂无内容', 'No content yet')}
-            </p>
-            {content.philosopher && (
-              <p className="text-sm mt-3" style={{ color: '#6b7280' }}>
-                {content.philosopher.id != null ? (
-                  <Link
-                    to={`/philosophers?philosopherId=${content.philosopher.id}`}
-                    className="hover:underline"
-                    style={{ color: '#111827' }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {content.philosopher.displayName}
-                  </Link>
-                ) : (
-                  content.philosopher.displayName
-                )}
-                {content.philosopher.dateRange ? ` · ${content.philosopher.dateRange}` : ''}
-              </p>
-            )}
-          </div>
-          {authenticated && (
-            <button
-              type="button"
-              onClick={handleLike}
-              disabled={likeLoading}
-              className="absolute top-5 right-5 flex flex-col items-center gap-0.5 p-2 rounded-full transition-colors hover:bg-[#f3f4f6] disabled:opacity-50 z-10"
-              style={{ color: '#374151' }}
-              title={isLiked ? t('取消点赞', 'Unlike') : t('点赞', 'Like')}
-            >
-              {likeLoading ? (
-                <i className="fa-solid fa-spinner fa-spin text-base" style={{ color: '#6b7280' }} />
-              ) : (
-                <i
-                  className={isLiked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'}
-                  style={{ color: isLiked ? '#111827' : '#6b7280' }}
-                />
-              )}
-              <span className="text-xs">{likeCount}</span>
-            </button>
-          )}
-        </div>
-      </article>
+      <div className="mb-8">
+        <ContentCard item={content} showLikeButton t={t} navigateOnClick={false} />
+      </div>
 
       <section id="comments" className="border-t pt-6" style={{ borderColor: '#e5e7eb' }}>
         <h2 className="text-lg font-semibold mb-4" style={{ color: '#111827' }}>
@@ -304,7 +202,7 @@ export function ContentComment() {
               placeholder={t('写下你的评论...', 'Write your comment...')}
               rows={3}
               maxLength={5000}
-              className="w-full px-4 py-3 rounded-lg border resize-none text-[15px] outline-none focus:ring-2 focus:ring-[#111827] focus:ring-opacity-30"
+              className="comment-input w-full px-4 py-3 rounded-lg border resize-none text-[15px] outline-none"
               style={{
                 borderColor: 'var(--border-primary)',
                 background: 'var(--bg-primary)',
@@ -315,7 +213,7 @@ export function ContentComment() {
               <button
                 type="submit"
                 disabled={submitting || !commentText.trim()}
-                className="px-4 py-2 rounded-lg font-medium disabled:opacity-50 transition-opacity"
+                className="px-3 py-1 rounded-md text-sm font-medium disabled:opacity-50 transition-opacity"
                 style={{ background: '#111827', color: '#ffffff' }}
               >
                 {submitting ? t('发送中...', 'Sending...') : t('发表评论', 'Post comment')}

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchWithCredentials } from '../api/client'
 import { buildVersionedImageUrl } from '../api/philosophy'
+import { useDialog } from '../contexts/DialogContext'
 import { useLanguage, type Language } from '../contexts/LanguageContext'
 import { comparePinyinText, removeById, sortList, upsertById } from '../utils/pinyinSort'
 
@@ -199,6 +200,7 @@ function compareAdminContents(left: AdminContent, right: AdminContent) {
 
 export function AdminManage() {
   const { language, setLanguage, t } = useLanguage()
+  const { confirm } = useDialog()
   const params = useParams<{ section: string }>()
   const section = useMemo<Section>(() => {
     const s = params.section as Section | undefined
@@ -363,7 +365,7 @@ export function AdminManage() {
   }
 
   async function removeUser(id: number) {
-    if (!confirm(t('确定删除该用户？', 'Delete this user?'))) return
+    if (!(await confirm(t('删除该用户？', 'Delete this user?')))) return
     try {
       await requestJson('/api/admin/users/' + id, { method: 'DELETE' })
       setUsers((prev) => removeById(prev, id))
@@ -408,7 +410,7 @@ export function AdminManage() {
   }
 
   async function removePhilosopher(id: number) {
-    if (!confirm(t('确定删除该哲学家？', 'Delete this philosopher?'))) return
+    if (!(await confirm(t('删除该哲学家？', 'Delete this philosopher?')))) return
     try {
       await requestJson('/api/admin/philosophers/' + id, { method: 'DELETE' })
       setPhilosophers((prev) => removeById(prev, id))
@@ -449,7 +451,7 @@ export function AdminManage() {
   }
 
   async function removeSchool(id: number) {
-    if (!confirm(t('确定删除该流派？', 'Delete this school?'))) return
+    if (!(await confirm(t('删除该流派？', 'Delete this school?')))) return
     try {
       await requestJson('/api/admin/schools/' + id, { method: 'DELETE' })
       setSchools((prev) => removeById(prev, id))
@@ -489,7 +491,7 @@ export function AdminManage() {
   }
 
   async function removeContent(id: number) {
-    if (!confirm(t('确定删除该内容？', 'Delete this content?'))) return
+    if (!(await confirm(t('删除该内容？', 'Delete this content?')))) return
     try {
       await requestJson('/api/admin/contents/' + id, { method: 'DELETE' })
       setContents((prev) => removeById(prev, id))
@@ -583,8 +585,7 @@ export function AdminManage() {
   }
 
   async function clearAllDatabaseData() {
-    if (!confirm(t('危险操作：确认删除数据库中的全部数据吗？此操作不可恢复。', 'Danger: delete all database data? This cannot be undone.'))) return
-    if (!confirm(t('请再次确认：真的要清空全部数据库数据吗？', 'Please confirm again: really clear all database data?'))) return
+    if (!(await confirm(t('删除全部数据？', 'Delete all data?')))) return
     try {
       const res = await requestJson<{ success: boolean; message?: string; before?: Record<string, number>; after?: Record<string, number> }>('/api/admin/data-import/clear-all', { method: 'POST' })
       showSuccess(localizeServerMessage(res.message || t('数据库数据已全部删除', 'All database data has been deleted'), language))
@@ -870,12 +871,21 @@ export function AdminManage() {
             </div>
           </form>
           <div className="space-y-2">
-            {sortedContents.map((c) => (
+            {sortedContents.map((c) => {
+              const philosopher = philosophers.find((p) => p.id === c.philosopherId)
+              const school = schools.find((s) => s.id === c.schoolId)
+              const philosopherLabel = philosopher
+                ? displayName(philosopher.name, philosopher.nameEn)
+                : (c.philosopherName || t('无哲学家', 'No philosopher'))
+              const schoolLabel = school
+                ? displayName(school.name, school.nameEn)
+                : (c.schoolName || t('无流派', 'No school'))
+              return (
               <div key={c.id} className="p-3 rounded border border-gray-200 flex items-center justify-between gap-2">
                 <div>
                   <div className="font-medium">{t(`内容#${c.id}`, `Content #${c.id}`)}</div>
                   <div className="text-sm text-gray-500">
-                    {c.philosopherName || t('无哲学家', 'No philosopher')} · {c.schoolName || t('无流派', 'No school')}
+                    {philosopherLabel} · {schoolLabel}
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -889,7 +899,8 @@ export function AdminManage() {
                   <button className="text-red-600" onClick={() => void removeContent(c.id)}>{t('删除', 'Delete')}</button>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useLanguage } from '../contexts/LanguageContext'
+import { authPathWithReturn, destinationAfterAuth, resolveReturnPath } from '../utils/returnPath'
 
 export function Register() {
   const [username, setUsername] = useState('')
@@ -13,7 +14,10 @@ export function Register() {
   const [codeCooldown, setCodeCooldown] = useState(0)
   const { register, sendCode } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const { t } = useLanguage()
+  const from = resolveReturnPath(location)
+  const destination = destinationAfterAuth(location)
 
   const handleSendCode = async () => {
     if (!email.trim()) {
@@ -42,7 +46,7 @@ export function Register() {
     const result = await register({ username, email, password, verificationCode: code })
     setLoading(false)
     if (result.success) {
-      navigate('/', { replace: true })
+      navigate(destination, { replace: true })
     } else {
       setError(result.message || t('注册失败', 'Registration failed'))
     }
@@ -88,7 +92,7 @@ export function Register() {
               onClick={handleSendCode}
               disabled={codeCooldown > 0}
               className="px-4 py-2 rounded text-sm whitespace-nowrap disabled:opacity-50"
-              style={{ background: 'var(--color-primary)', color: 'white' }}
+              style={{ background: 'var(--color-primary)', color: 'black' }}
             >
               {codeCooldown > 0
                 ? t(`${codeCooldown}秒`, `${codeCooldown}s`)
@@ -126,15 +130,15 @@ export function Register() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2 rounded font-medium text-white disabled:opacity-50"
-          style={{ background: 'var(--color-primary)' }}
+          className="w-full py-2 rounded font-medium disabled:opacity-50"
+          style={{ background: 'var(--color-primary)', color: 'black' }}
         >
           {loading ? t('注册中...', 'Registering...') : t('注册', 'Register')}
         </button>
       </form>
       <p className="mt-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
         {t('已有账号？', 'Already have an account?')}{' '}
-        <Link to="/login" className="underline">{t('去登录', 'Go to login')}</Link>
+        <Link to={authPathWithReturn('/login', from)} state={from ? { from } : undefined} className="underline">{t('去登录', 'Go to login')}</Link>
       </p>
     </div>
   )

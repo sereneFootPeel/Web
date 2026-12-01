@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { fetchWithCredentials } from '../api/client'
 import { useAuth } from '../contexts/AuthContext'
@@ -39,6 +39,8 @@ type ContentCardProps = {
   showLikeButton?: boolean
   onLikeToggle?: (contentId: number, isLiked: boolean, likeCount: number) => void
   t?: (zh: string, en: string) => string
+  /** 详情页已经在这条内容上，卡片不再跳转到自己。 */
+  navigateOnClick?: boolean
 }
 
 type SchoolLabel = NonNullable<ContentCardData['school']> | NonNullable<NonNullable<ContentCardData['school']>['parent']>
@@ -94,6 +96,7 @@ export function ContentCard({
   showLikeButton = false,
   onLikeToggle,
   t = (zh) => zh,
+  navigateOnClick = true,
 }: ContentCardProps) {
   const { language } = useLanguage()
   const { authenticated } = useAuth()
@@ -102,6 +105,10 @@ export function ContentCard({
   const showLike = showLikeButton && authenticated
   const [isLiked, setIsLiked] = useState(item.isLiked ?? false)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    setIsLiked(item.isLiked ?? false)
+  }, [item.isLiked])
   const localizedText = getLocalizedText(item, language).trim()
   const lineage = schoolLineage(item.school, schoolsById)
     .map((school) => ({ school, label: lineageLabel(school, language) }))
@@ -135,11 +142,11 @@ export function ContentCard({
 
   return (
     <article
-      role="button"
-      tabIndex={0}
-      onClick={handleCardClick}
-      onKeyDown={(e) => e.key === 'Enter' && handleCardClick()}
-      className="group relative rounded-lg border p-6 transition-all duration-300 hover:shadow-md cursor-pointer"
+      role={navigateOnClick ? 'button' : undefined}
+      tabIndex={navigateOnClick ? 0 : undefined}
+      onClick={navigateOnClick ? handleCardClick : undefined}
+      onKeyDown={navigateOnClick ? (e) => e.key === 'Enter' && handleCardClick() : undefined}
+      className={`group relative rounded-lg border p-6 transition-all duration-300${navigateOnClick ? ' hover:shadow-md cursor-pointer' : ''}`}
       style={{ borderColor: 'var(--border-primary)', background: 'var(--bg-primary)' }}
     >
       <div className="flex items-start justify-between gap-3 mb-2">

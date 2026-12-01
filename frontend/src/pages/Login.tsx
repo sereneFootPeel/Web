@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { signalDenied } from '../archiveTone'
 import { useLanguage } from '../contexts/LanguageContext'
+import { authPathWithReturn, destinationAfterAuth, resolveReturnPath } from '../utils/returnPath'
 
 export function Login() {
   const [username, setUsername] = useState('')
@@ -13,8 +14,8 @@ export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const { t } = useLanguage()
-  const fromState = (location.state as { from?: { pathname: string; search?: string } })?.from
-  const from = fromState ? `${fromState.pathname}${fromState.search || ''}` : '/'
+  const from = resolveReturnPath(location)
+  const destination = destinationAfterAuth(location)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -23,7 +24,7 @@ export function Login() {
     const result = await login(username, password)
     setLoading(false)
     if (result.success) {
-      navigate(from, { replace: true })
+      navigate(destination, { replace: true })
     } else {
       setError(result.message || t('登录失败', 'Login failed'))
       signalDenied()
@@ -76,7 +77,7 @@ export function Login() {
       </form>
       <p className="mt-4 text-sm" style={{ color: 'var(--text-secondary)' }}>
         {t('还没有账号？', "Don't have an account?")}{' '}
-        <Link to="/register" className="underline">
+        <Link to={authPathWithReturn('/register', from)} state={from ? { from } : undefined} className="underline">
           {t('立即注册', 'Register now')}
         </Link>
       </p>

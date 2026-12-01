@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatForumTime, forumApi, type ForumReply, type ForumThreadDetail } from '../api/forum'
 import { useAuth } from '../contexts/AuthContext'
+import { useDialog } from '../contexts/DialogContext'
 import { useLanguage } from '../contexts/LanguageContext'
 
 export function ForumThread() {
@@ -11,6 +12,7 @@ export function ForumThread() {
   const location = useLocation()
   const { authenticated, user } = useAuth()
   const { language, t } = useLanguage()
+  const { confirm } = useDialog()
 
   const [thread, setThread] = useState<ForumThreadDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -134,7 +136,7 @@ export function ForumThread() {
 
   const removePost = async () => {
     if (!thread) return
-    if (!window.confirm(t('确定删除这篇帖子？回复会一起删除。', 'Delete this thread and its replies?'))) return
+    if (!(await confirm(t('删除这篇帖子？', 'Delete this thread?')))) return
     try {
       await forumApi.deleteThread(thread.id)
       navigate('/forum')
@@ -158,7 +160,7 @@ export function ForumThread() {
   }
 
   const removeReply = async (replyId: number) => {
-    if (!window.confirm(t('确定删除这条回复？', 'Delete this reply?'))) return
+    if (!(await confirm(t('删除这条回复？', 'Delete this reply?')))) return
     try {
       await forumApi.deleteReply(replyId)
       await load()

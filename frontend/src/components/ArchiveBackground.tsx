@@ -79,7 +79,7 @@ function tintByHeight(material: THREE.Material, shade: { value: number }) {
 }
 
 const IDLE_AMP = 0.22
-const ACTIVE_AMP = 1.85
+const ACTIVE_AMP = 0.925
 const IDLE_SPEED = 0.42
 const ACTIVE_SPEED = 1.9 * (10 / 9)
 
@@ -87,11 +87,15 @@ function restHeight(row: number, lane: number, time: number) {
   return settlingWave(row - 12, 26.56) * columnStrength(lane, 2) + idleWave(row, lane, time)
 }
 
-/** 连续的浪。phase 只往前走，幅度变化不会把档案盒瞬移到新位置。 */
+/**
+ * 连续的浪。phase 只往前走，幅度变化不会把档案盒瞬移到新位置。
+ * 相邻 lane 的波峰要错开大约四格：多行一起晃时如果峰谷对齐，画面会同时落到波峰上，看起来像突然变平。
+ */
 function waveShape(row: number, lane: number, phase: number) {
-  const primary = Math.sin(row * 0.36 + lane * 0.2 + phase)
-  const secondary = Math.sin(row * 0.2 - lane * 0.14 + phase * 0.65 + 0.8)
-  return primary * 0.8 + secondary * 0.2
+  const along = row + lane * 4
+  const primary = Math.sin(along * 0.5 + phase)
+  const secondary = Math.sin(along * 0.31 - phase * 0.67 + 1.3)
+  return primary * 0.75 + secondary * 0.25
 }
 
 /** 镜头里越靠右，这个值越大。由画面投影粗略拟合。 */
@@ -100,16 +104,229 @@ function screenRight(row: number, lane: number) {
 }
 
 const HOLD_SECONDS = 2.1
-const SPREAD_SECONDS = 0.85
-const EDGE_FRACTION = 0.2
-const START_MASK = 0.72
+/**
+ * 收回时长。曲线用匀速线性（见 fadeCurve）：整段斜率一致，没有任何一段比别处陡，
+ * 所以不会出现“前面不动、某一刻突然塌下去”。时间拉长，整体更缓。
+ */
+const FADE_SECONDS = 4.5
+/** 同时在晃的几行，开始收回的时间至少错开这么多，避免一起塌下去。 */
+const RELEASE_STAGGER = 0.9
+const MAX_HOLD_SECONDS = 7
+const RISE_RATE = 3.4
+/**
+ * 屏幕投影：固定 lane、变化 row ≈ 水平横行；固定 row、变化 lane ≈ 斜向纵列。
+ * 因此“一行”必须锁 lane。幅度只平滑靠拢目标，不能把 spread/能量瞬间打回 0。
+ * 全部的行都可以被抽到。
+ */
+const DEFAULT_WAVE_LANES = [...LANES]
+const WAVE_KEY = '__archiveWaveV2'
+const WAVE_STORAGE_KEY = 'archive-wave-v2'
 
-type Cover = {
+type LaneWave = {
   phase: number
-  surge: number
-  surgeTarget: number
-  holdUntil: number
-  spread: number
+  /** 当前幅度 0..1 */
+  level: number
+  /** 1=升起并保持，0=按缓动曲线收回 */
+  target: number
+  holdLeft: number
+  /** 开始收回那一刻的幅度 */
+  fadeFrom: number
+  fadeLeft: number
+}
+
+type WaveRuntime = {
+  idlePhase: number
+  lanePhases: Map<number, number>
+  waves: Map<number, LaneWave>
+  waveLanes: number[]
+  lastStep: number
+  lastTrigger: number
+  lastPersist: number
+}
+
+function emptyRuntime(): WaveRuntime {
+  return {
+    idlePhase: 0,
+    lanePhases: new Map(),
+    waves: new Map(),
+    waveLanes: DEFAULT_WAVE_LANES,
+    lastStep: 0,
+    lastTrigger: 0,
+    lastPersist: 0,
+  }
+}
+
+function persistRuntime(runtime: WaveRuntime) {
+  try {
+    sessionStorage.setItem(WAVE_STORAGE_KEY, JSON.stringify({
+      t: Date.now(),
+      idlePhase: runtime.idlePhase,
+      lanes: [...runtime.waves.entries()],
+      phases: [...runtime.lanePhases.entries()],
+    }))
+  } catch {
+    // 隐私模式等写不进去时，内存里的状态仍然有效
+  }
+}
+
+function restoreRuntime(runtime: WaveRuntime) {
+  try {
+    const raw = sessionStorage.getItem(WAVE_STORAGE_KEY)
+    if (!raw) return
+    const data = JSON.parse(raw) as {
+      t?: number
+      idlePhase?: number
+      lanes?: Array<[number, LaneWave]>
+      phases?: Array<[number, number]>
+    }
+    if (!data || !Array.isArray(data.lanes)) return
+    runtime.idlePhase = data.idlePhase || 0
+    for (const [lane, wave] of data.lanes) {
+      if (!wave || typeof wave.level !== 'number' || typeof wave.phase !== 'number') continue
+      const fading = !wave.target
+      runtime.waves.set(Number(lane), {
+        phase: wave.phase,
+        level: wave.level,
+        target: fading ? 0 : 1,
+        holdLeft: typeof wave.holdLeft === 'number' ? wave.holdLeft : HOLD_SECONDS,
+        fadeFrom: typeof wave.fadeFrom === 'number' ? wave.fadeFrom : wave.level,
+        fadeLeft: typeof wave.fadeLeft === 'number' ? wave.fadeLeft : fading ? FADE_SECONDS : 0,
+      })
+    }
+    for (const [lane, phase] of data.phases ?? []) {
+      if (typeof phase === 'number') runtime.lanePhases.set(Number(lane), phase)
+    }
+    // 不按离开的时间快进。快进会在一次恢复里把还在晃的行直接结算掉，看起来像瞬间变平。
+  } catch {
+    // 坏数据直接忽略，从静止态开始
+  }
+}
+
+function getRuntime(): WaveRuntime {
+  const host = globalThis as typeof globalThis & { [WAVE_KEY]?: WaveRuntime }
+  if (!host[WAVE_KEY]) {
+    host[WAVE_KEY] = emptyRuntime()
+    restoreRuntime(host[WAVE_KEY])
+  }
+  const runtime = host[WAVE_KEY]
+  if (!Array.isArray(runtime.waveLanes) || runtime.waveLanes.length === 0) runtime.waveLanes = DEFAULT_WAVE_LANES
+  return runtime
+}
+
+const LANE_PHASE_GAP = 1.7
+
+function phaseOf(lane: number) {
+  const runtime = getRuntime()
+  const stored = runtime.lanePhases.get(lane)
+  if (stored !== undefined) return stored
+  const phase = runtime.idlePhase + lane * LANE_PHASE_GAP
+  runtime.lanePhases.set(lane, phase)
+  return phase
+}
+
+function ampOf(level: number) {
+  return IDLE_AMP + (ACTIVE_AMP - IDLE_AMP) * level
+}
+
+function speedOf(level: number) {
+  return IDLE_SPEED + (ACTIVE_SPEED - IDLE_SPEED) * level
+}
+
+function stepWaves(dt: number) {
+  const runtime = getRuntime()
+  runtime.idlePhase += IDLE_SPEED * dt
+  for (const [lane, phase] of runtime.lanePhases) {
+    if (!runtime.waves.has(lane)) runtime.lanePhases.set(lane, phase + IDLE_SPEED * dt)
+  }
+  for (const [lane, wave] of runtime.waves) {
+    if (wave.target >= 1) {
+      wave.level += (1 - wave.level) * (1 - Math.exp(-RISE_RATE * dt))
+      if (wave.level > 0.9) {
+        wave.holdLeft = Math.max(0, wave.holdLeft - dt)
+        if (wave.holdLeft <= 0) {
+          wave.target = 0
+          wave.fadeFrom = wave.level
+          wave.fadeLeft = FADE_SECONDS
+        }
+      }
+    } else {
+      wave.fadeLeft = Math.max(0, wave.fadeLeft - dt)
+      // 匀速线性收回：整段斜率一致，不会某一刻突然塌下去。
+      wave.level = wave.fadeFrom * (wave.fadeLeft / FADE_SECONDS)
+    }
+    wave.phase += speedOf(wave.level) * dt
+    runtime.lanePhases.set(lane, wave.phase)
+    if (wave.target === 0 && wave.fadeLeft <= 0) runtime.waves.delete(lane)
+  }
+}
+
+/** 从 level 升到 0.9（开始计保持时间）还要多久。 */
+function riseSeconds(level: number) {
+  return level >= 0.9 ? 0 : Math.log((1 - level) / 0.1) / RISE_RATE
+}
+
+/** 这一行还要多久开始收回；已在收回的行不算。 */
+function releaseIn(wave: LaneWave) {
+  return wave.target >= 1 ? riseSeconds(wave.level) + wave.holdLeft : -Infinity
+}
+
+function holdFor(runtime: WaveRuntime, lane: number, level: number) {
+  let latest = -Infinity
+  for (const [other, wave] of runtime.waves) {
+    if (other !== lane) latest = Math.max(latest, releaseIn(wave))
+  }
+  const wanted = latest + RELEASE_STAGGER - riseSeconds(level)
+  return Math.min(MAX_HOLD_SECONDS, Math.max(HOLD_SECONDS, wanted))
+}
+
+function stepOnce(now: number) {
+  const runtime = getRuntime()
+  if (now - runtime.lastStep < 8) return
+  const dt = Math.min(0.05, runtime.lastStep ? (now - runtime.lastStep) / 1000 : 0.016)
+  runtime.lastStep = now
+  stepWaves(dt)
+  if (now - runtime.lastPersist > 300) {
+    runtime.lastPersist = now
+    persistRuntime(runtime)
+  }
+}
+
+function triggerWave() {
+  const runtime = getRuntime()
+  const now = performance.now()
+  if (now - runtime.lastTrigger < 40) return
+  runtime.lastTrigger = now
+  const lanes = runtime.waveLanes
+  const calm = lanes.filter((lane) => {
+    const wave = runtime.waves.get(lane)
+    return !wave || (wave.target === 0 && wave.level < 0.2)
+  })
+  const pool = calm.length > 0 ? calm : lanes
+  const lane = pool[Math.floor(Math.random() * pool.length)]
+  const existing = runtime.waves.get(lane)
+  if (!existing) {
+    runtime.waves.set(lane, {
+      phase: phaseOf(lane),
+      level: 0,
+      target: 1,
+      holdLeft: holdFor(runtime, lane, 0),
+      fadeFrom: 0,
+      fadeLeft: 0,
+    })
+  } else {
+    existing.target = 1
+    existing.holdLeft = Math.max(existing.holdLeft, holdFor(runtime, lane, existing.level))
+    existing.fadeLeft = 0
+  }
+  persistRuntime(runtime)
+}
+
+function combinedOffset(row: number, lane: number) {
+  const runtime = getRuntime()
+  const wave = runtime.waves.get(lane)
+  const phase = wave ? wave.phase : phaseOf(lane)
+  const level = wave ? wave.level : 0
+  return waveShape(row, lane, phase) * ampOf(level)
 }
 
 function verticalSpan(width: number, height: number) {
@@ -120,7 +337,8 @@ function verticalSpan(width: number, height: number) {
 
 /**
  * 其他页面的背景：一排排白色琴键，尺寸沿用原来的档案册。
- * 平时小幅慢慢走。每次点击、输入，或从页头切换页面，波动都从画面右侧开始，再逐渐向左蔓延。
+ * 平时小幅慢慢走。每次点击、输入，或从页头切换页面，只随机一条横向琴键（一个 lane）波动；
+ * 已在晃的行会避开，实在都忙才叠加；各行互不影响。
  */
 export function ArchiveBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -219,27 +437,10 @@ export function ArchiveBackground() {
     const rayFar = new THREE.Vector3()
     let viewRight = 4
     let viewLeft = 1
-    let idlePhase = 0
-    let originPhase = 0
-    const covers: Cover[] = []
     let lastFrame = performance.now()
     let running = true
     let animationId = 0
     const started = performance.now()
-    const ampOf = (amount: number) => IDLE_AMP + (ACTIVE_AMP - IDLE_AMP) * amount
-    const speedOf = (amount: number) => IDLE_SPEED + (ACTIVE_SPEED - IDLE_SPEED) * amount
-
-    const triggerWave = () => {
-      if (covers.length === 0) originPhase = idlePhase
-      covers.push({
-        phase: originPhase,
-        surge: 1,
-        surgeTarget: 1,
-        holdUntil: -1,
-        spread: 0,
-      })
-      if (covers.length > 6) covers.shift()
-    }
 
     const onClick = (event: MouseEvent) => {
       const target = event.target
@@ -302,27 +503,6 @@ export function ArchiveBackground() {
       }
     }
 
-    const stepSurge = (current: number, target: number, dt: number) => {
-      const rate = target > current ? 2.4 : 1.25
-      return current + (target - current) * (1 - Math.exp(-rate * dt))
-    }
-
-    const combinedOffset = (row: number, lane: number) => {
-      let offset = waveShape(row, lane, idlePhase) * IDLE_AMP
-      const right = screenRight(row, lane)
-      const edge = Math.max(0.25, (viewRight - viewLeft) * EDGE_FRACTION)
-      const span = viewRight - viewLeft + edge
-      for (const cover of covers) {
-        const front = viewRight - edge * START_MASK - cover.spread * span
-        const mask = Math.max(0, Math.min(1, (right - front) / edge))
-        if (mask <= 0) continue
-        const amount = cover.spread < 1 ? 1 : cover.surge
-        const over = waveShape(row, lane, cover.phase) * ampOf(amount)
-        offset = offset * (1 - mask) + over * mask
-      }
-      return offset
-    }
-
     const place = (time: number) => {
       if (instances.length === 0) return
       for (let index = 0; index < cells.length; index++) {
@@ -344,27 +524,7 @@ export function ArchiveBackground() {
       const dt = Math.min(0.05, (now - lastFrame) / 1000)
       lastFrame = now
       measureView()
-      idlePhase += IDLE_SPEED * dt
-      for (let index = covers.length - 1; index >= 0; index--) {
-        const cover = covers[index]
-        if (cover.spread < 1) {
-          cover.spread = Math.min(1, cover.spread + dt / SPREAD_SECONDS)
-          cover.surge = 1
-          cover.surgeTarget = 1
-          cover.phase += speedOf(1) * dt
-          if (cover.spread >= 1) cover.holdUntil = time + HOLD_SECONDS
-        } else {
-          if (cover.holdUntil >= 0 && time > cover.holdUntil) cover.surgeTarget = 0
-          cover.surge = stepSurge(cover.surge, cover.surgeTarget, dt)
-          cover.phase += speedOf(cover.surge) * dt
-        }
-        if (cover.spread >= 1 && cover.surgeTarget === 0 && cover.surge < 0.02) {
-          if (index === covers.length - 1) idlePhase = cover.phase
-          covers.splice(index, 1)
-        }
-      }
-      const newest = covers[covers.length - 1]
-      if (newest && newest.spread >= 1 && covers.length > 1) covers.splice(0, covers.length - 1)
+      stepOnce(now)
       place(time)
       const wantGlow = time < glowUntil ? 1 : 0
       const shadeRate = wantGlow > shade ? 2.8 : 1.35
